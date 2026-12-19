@@ -1,5 +1,7 @@
 # Stage 0 TODO
 
+> **Superseded (2026-12-19).** The radar is retired; the Planner must not pick tasks from this file. Its evidence for the site builder and the harness's stop-reason handling still stands. A new first-stage TODO replaces it after the proposals in `documentation/backlog.md` are approved.
+
 Check an item only after its behavior was verified, and add the evidence (test name, command, result) under the section. The Planner picks the next tasks from here.
 
 ## Toolchain

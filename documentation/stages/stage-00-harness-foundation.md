@@ -1,5 +1,7 @@
 # Stage 0: Harness foundation
 
+> **Superseded (2026-12-19).** The radar is retired; the Planner must not pick tasks from this file. Its evidence for the site builder and the harness's stop-reason handling still stands. A new first-stage TODO replaces it after the proposals in `documentation/backlog.md` are approved.
+
 ## Goal
 
 Two things, in order:

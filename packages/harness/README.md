@@ -1,6 +1,6 @@
 # lab-harness
 
-The reusable part of Agent Lab: the agent fundamentals the lab builds, packaged so other projects can use them. The radar (`src/agent_lab/`) is its first user; your other projects are the next.
+The reusable part of Agent Lab: the agent fundamentals the lab builds, packaged so other projects can use them. The lab's own dev agents will be its first users; your other projects are the next.
 
 ## Install in another project
 

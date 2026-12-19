@@ -3,7 +3,7 @@ title: "What I want from the lab"
 date: 2026-12-19
 kind: note
 authors: [human]
-summary: "A study by topic, like Operating Systems: Three Easy Pieces, with study notes I can go back to, and a reusable harness I can move to my other projects."
+summary: "Use Claude Code expertly and build my own dev agents, learned through a study book like Operating Systems: Three Easy Pieces and a practice project; product agents later."
 tags: [direction, process]
 ---
 
@@ -22,3 +22,11 @@ tags: [direction, process]
 *Is a section a day the right pace?* It would depend on the day. Each session is a section; I can do a few a day if I have time.
 
 *Is `/ask` the right way to flag what I don't understand?* Ask is good. And note, to have it added as one of those colored bubbles in books to draw attention. Similarly, maybe have question points where it would say something like "why have evals?"
+
+*Later in the same session I lost the thread on the goal. The orchestrator asked which picture of me in six months would mean the lab worked: (a) I use Claude Code expertly on real features and bugs, (b) I can build AI features into products, (c) I've built my own agents that automate parts of my development work, (d) I understand how these tools work underneath.*
+
+a and c, small later b.
+
+*Should the practice happen in my real projects?* Not my real project, it can be a fake exercise project.
+
+*Should the radar history be kept?* Radar history not needed. Yeah, clean it up.

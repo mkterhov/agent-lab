@@ -1,70 +1,69 @@
-# The lab becomes a study book
+# The lab becomes a study book about AI-assisted software engineering
 
 - **Date:** 2026-12-19
-- **Status:** proposed (the direction is the human's; each change to a protected file waits for their approval)
+- **Status:** proposed. The direction and the cleanup are the human's, approved in session. Each change to a protected file waits for their approval (see `documentation/backlog.md`).
 - **Source:** the human's note [What I want from the lab](../../journal/2026-12-19-what-i-want-from-the-lab.md), from a session on 2026-12-19.
 
 ## Context
 
-Changes to the process so far have been patches on patches: a walkthrough in the build log, then a Study section, then a big-picture section. Each one answered a single complaint ("I didn't see what changed", "I don't see how it fits"). The underlying need was never written down. The human has now written it down.
+Changes to the process so far were patches on patches: a walkthrough in the build log, then a Study section, then a big-picture section. Each answered one complaint ("I didn't see what changed", "I don't see how it fits"). The underlying goal was never written down, and the lab's project, a radar that reads AI news, didn't serve it. In this session the human worked out the goal.
 
-## What the human wants
+## The goal
 
-1. **Goals:** build agents at work, understand how tools like Claude Code work inside, and direct teams of agents.
-2. **The lasting product is a reusable harness** that can be plugged into the human's other projects. The radar is the real-world project that proves it, and it is still useful in its own right.
-3. **Learning is a study organized by topic**, in the format of *Operating Systems: Three Easy Pieces* (OSTEP): study notes to come back to, not a chronological log. A confusing point gets its own subtopic.
-4. **Mostly agents build.** The human is the architect and guide of the agents' process, and learning how to build agent systems that improve themselves under human steering is itself a goal.
-5. **Pace:** each session writes one section; several sessions can run on the same day.
-6. **Reading aids:** colored callout boxes, as in textbooks, to draw attention, and question points ("Why have evals?") that a section answers.
+> Become a software engineer who **uses Claude Code expertly** and who **builds their own agents to automate parts of their development work**. Building AI features into products comes later.
 
 ## Decision
 
-The engineering roadmap (stages 0 to 7) stays as the build order. The following changes:
+### 1. A practice project replaces the radar
 
-### 1. The book is the main product on the site
+A small but realistic app lives inside the lab (for example a web API with a database and tests). Agents build it once, then plant **exercises** in it: features to add, bugs to find, code to refactor, and traps where AI tools tend to go wrong. It is not one of the human's real projects.
 
-The journal's center becomes a book under `book/` (proposed location), organized into pieces, chapters and sections. The daily build log shrinks to a short changelog. Posts are still a log and are never rewritten. Book sections are living study notes: they are revised as the lab learns, and each revision is recorded in the changelog.
+It serves both halves of the goal:
+- the human practices Claude Code on its exercises;
+- the dev agents the lab builds are tested on it. Because the bugs were planted, the right answers are known, so evals come for free.
 
-First draft of the outline:
+The radar code, its journal posts and its concept note are removed. The human said the radar history isn't needed; git keeps it.
 
-| Piece | Chapters (roughly) | Stages |
+### 2. The book is the main product on the site
+
+The site becomes a book of study notes to come back to, in the format of *Operating Systems: Three Easy Pieces*: pieces, chapters, sections. Each section has:
+- **a question point** as its crux, for example "Why have evals?";
+- **an explanation** built from real code and real sessions, with technical terms paired with plain explanations;
+- **colored callouts**: *Note*, *Watch out*, *Inside Claude Code*, *Question*, and *Your note* (the human's own, from `/note`);
+- **homework** to run, watch and then break on purpose;
+- **evidence**: links to the tests, commits and session records behind each claim.
+
+Book sections are living study notes: they are revised, and each revision gets a short changelog entry. That changelog replaces the long daily build log.
+
+| Piece | About | Who does the work |
 |---|---|---|
-| I. One agent | a raw call, stop reasons, structured output, the tool loop, usage and cost, context and caching | 0, 2 |
-| II. Trusting it | evals, graders and judges, guards, failures, prompt injection | 1, 5 |
-| III. Many agents and the system around them | harness design (permissions, hooks, MCP), subagents, long-running agents, production, and this lab's own process as a case study of a self-improving agent team | 3, 4, 6, 7 |
-
-### 2. Every section follows one pattern
-
-- **The crux:** the single question the section answers, written as a question point ("Why have evals?").
-- **The explanation**, built from the harness code the agents actually wrote, so the code is the teaching material. Technical terms are kept, each paired with a plain explanation (as already approved for build logs).
-- **Callouts** (colored boxes): *Note*, *Watch out*, *Inside Claude Code* (how the real tool handles the same problem), *Question*, and *Your note* (the human's, from `/note`).
-- **Homework:** `make` commands to run, watch something happen, and then break on purpose.
-- **Evidence:** links to the tests and commits behind each claim, with the existing evidence labels.
+| I. Using Claude Code expertly | context and CLAUDE.md, planning, subagents, skills, hooks, MCP, checking the agent's output, parallel sessions, and how it works underneath | the human does an exercise with Claude Code; the session turns what happened into a section |
+| II. Building your own dev agents | a diff reviewer first, then others (test-fixer, triager): tools, the loop, evals against the planted bugs, safety, plugging them into other projects | agents build; the human designs and judges |
+| III. Agents in products (later) | building AI features for users, reusing Piece II's harness | later |
 
 ### 3. One session writes one section
 
-A `/day` run builds the tasks for one section and writes that section. The human can run several in a day. The cap of 3 build tasks per run stays.
+The human can run several sessions a day. A session builds at most 3 small tasks for one section.
 
 ### 4. `/ask` for what the human doesn't understand
 
-A new skill, `/ask <question>`, records the question, and the Planner treats it as top priority. The next session either answers it as a new subsection or adds a *Question* callout to the section it belongs to. `/note` gains an option to attach the note to a section as a *Your note* callout.
+`/ask <question>` records a question. The Planner puts it first, and the next session answers it as a subsection or as a *Question* callout. `/note` can attach a note to a section as a *Your note* callout.
 
 ### 5. The human's architect role is explicit
 
-Every session ends with one observation about the process and, when it's warranted, a proposal for the human to approve or reject. These records become the material for the Piece III chapter about this lab.
+Each session ends with one observation about the process and, when it's warranted, a proposal for the human to approve or reject.
 
-### 6. Plug-and-play is checked at the end of each piece
+### 6. The harness stays, aimed at dev agents
 
-At the end of each piece, the harness must install into a small project outside the lab and work there. Today this check only appears in Stage 7.
+`packages/harness` keeps its contract (reusable, no lab imports, minimal dependencies). Its stop-reason handling carries over unchanged. It grows with what Piece II's dev agents need, and must plug into a project outside the lab by the end of Piece II.
 
-## What this does not change
+## What does not change
 
-- Role separation, protected files, approval before merge, and the evidence and freshness rules.
-- The roadmap's stages and their acceptance criteria. The outline above maps onto them; it doesn't reorder them.
-- The radar stays as the vehicle.
+Role separation, protected files, approval before merge, the evidence and freshness rules, the cost rules, and the toolchain (Docker, `make check`, the site builder). The Scout stays to keep sections current at update passes.
 
 ## Work this needs
 
-Protected files (proposals in `documentation/backlog.md`, each waiting for the human): `AGENTS.md`, `.claude/skills/day/SKILL.md`, `.claude/skills/note/SKILL.md`, a new `.claude/skills/ask/SKILL.md`, `.claude/agents/planner.md`, `.claude/agents/reporter.md`.
-
-Build tasks, done through `/day` like any other work: site builder support for the book (pieces, chapters, sections, navigation) and for callout boxes; moving the existing concept note and build-log material into the first sections; a roadmap and stage-0 TODO update.
+- **Cleanup (approved, done on this branch):** remove the radar code and tests, the radar-era posts and the radar concept note; the `radar` command and `make run`.
+- **Protected files (proposals in the backlog):** `AGENTS.md`, the `day`, `note` and `concept` skills, a new `ask` skill, the Planner, Reporter and Scout agents.
+- **Roadmap:** a new roadmap and first-stage TODO for Pieces I and II replace the radar stages, drafted once the proposals are approved.
+- **Build tasks for the first sessions:** book pages and callouts in the site builder, then the practice project with its first exercises.

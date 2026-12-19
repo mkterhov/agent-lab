@@ -1,1 +1,1 @@
-"""Agent Lab: an AI-engineering radar built as a learning lab."""
+"""Agent Lab: a study of AI-assisted software engineering, built as a learning lab."""

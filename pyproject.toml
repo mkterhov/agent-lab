@@ -1,7 +1,7 @@
 [project]
 name = "agent-lab"
 version = "0.1.0"
-description = "AI-engineering radar: a learning lab for harnesses, subagents and evals"
+description = "A learning lab for using Claude Code expertly and building dev agents"
 requires-python = ">=3.14"
 dependencies = [
     "lab-harness",
@@ -18,9 +18,6 @@ members = ["packages/*"]
 
 [tool.uv.sources]
 lab-harness = { workspace = true }
-
-[project.scripts]
-radar = "agent_lab.cli:main"
 
 [dependency-groups]
 dev = [

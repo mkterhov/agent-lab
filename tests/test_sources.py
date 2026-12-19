@@ -1,4 +1,4 @@
-"""Guards the hand-edited source list the radar and /brief depend on."""
+"""Guards the hand-edited source list the Scout and /brief depend on."""
 
 from pathlib import Path
 from typing import Any

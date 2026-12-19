@@ -1,5 +1,7 @@
 # Implementation roadmap
 
+> **Superseded (2026-12-19).** The radar stages below are retired. A new roadmap for the study book (Piece I: using Claude Code expertly; Piece II: building your own dev agents) will replace this file once the proposals in `documentation/backlog.md` are approved. See `documentation/decisions/2026-12-19-the-lab-becomes-a-study-book.md`.
+
 Each stage adds one class of complexity and ends with measured evidence. The generic part of each stage goes into the reusable harness (`packages/harness`), and the lab-specific part goes into the radar. Agents build every stage through `/day`, fundamentals first: a stage is built from its TODO without reading the news, then ends with an update pass, where the Scout reads what changed on the stage's topics and the lab updates what it built. Status changes only when the acceptance criteria are met and the human has merged the evidence.
 
 | Stage | Status | Builds | Main concept |

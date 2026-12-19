@@ -28,35 +28,35 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** the human, in session (drafted by the orchestrator)
 - **What:** New concept note `documentation/concepts/radar-pipeline.md`: the radar's pipeline for one article, which pieces exist and what each is for, and the road ahead by stage, written for a beginner. The Reporter opens every build log with "The big picture" (what the lab builds, the diagram with today's pieces marked, each piece in everyday terms, what it can't do yet), keeps the technical terms but pairs each with a plain explanation (so posts work as study material and reference), keeps the map and its glossary current. `/day` step 7 shows that section first. Changes: `.claude/agents/reporter.md`, `.claude/skills/day/SKILL.md`.
 - **Why and evidence:** After the 2026-12-19 day-2 run and its Study rewrite, the human said they still didn't see "what this is about in the large scheme of things and how it fits", and asked for each day's post and summary to say what was added, why, and what the concepts are. They then asked to keep the jargon, blended with plain explanations, "so it can be used as study and referenced".
-- **Status:** approved by the human in session (2026-12-19); the `.claude/` edits are applied on disk (untracked), the concept note and this record are on `day/2026-12-19-bigpicture`.
+- **Status:** approved by the human in session (2026-12-19); the `.claude/` edits are applied on disk (untracked), the concept note and this record are on `day/2026-12-19-bigpicture`. Superseded 2026-12-19 by "The lab becomes a study book": the radar and its pipeline map are retired, and the big picture moves into the book.
 
-### 2026-12-19: The lab becomes a study book (direction)
+### 2026-12-19: The lab becomes a study book about AI-assisted software engineering (direction and cleanup)
 - **Proposed by:** the human, in their note [What I want from the lab](../journal/2026-12-19-what-i-want-from-the-lab.md) (drafted by the orchestrator)
-- **What:** A book organized into pieces, chapters and sections becomes the main product on the site, and the build log shrinks to a changelog. Full design in `documentation/decisions/2026-12-19-the-lab-becomes-a-study-book.md`. This entry covers the direction; the protected-file changes are the entries below.
-- **Why and evidence:** The human wants study notes to come back to, organized by topic like *Operating Systems: Three Easy Pieces*, and a reusable harness for their other projects. The three earlier build-log patches (walkthrough, Study, big picture) each answered one complaint without a shared design.
-- **Status:** open
+- **What:** New goal: use Claude Code expertly and build dev agents; product agents later. A practice project with planted exercises replaces the radar. A book of study notes, organized as pieces, chapters and sections, replaces the daily build log, which shrinks to a changelog. Full design in `documentation/decisions/2026-12-19-the-lab-becomes-a-study-book.md`. The cleanup removes the radar code and tests, the radar-era posts and the radar concept note.
+- **Why and evidence:** In session the human chose "a and c, small later b" (expert Claude Code use and their own dev agents now, product agents later), asked for a practice project rather than their real ones, and said the radar history isn't needed.
+- **Status:** direction and cleanup approved by the human in session (2026-12-19); cleanup done on `day/2026-12-19-book`, merge pending their approval. The protected-file changes are the entries below.
 
-### 2026-12-19: `AGENTS.md` describes the book, the session pace and the human's architect role
+### 2026-12-19: `AGENTS.md` for the new goal
 - **Proposed by:** the human's note (drafted by the orchestrator)
-- **What:** Under "Project purpose", the journal becomes "the book plus a changelog". Under "Journal conventions", add book sections as living study notes (revised, with every revision logged), the section pattern (crux, explanation, callouts, homework, evidence), and one section per session. Under "The daily cycle", each session ends with one process observation.
-- **Why and evidence:** See the direction entry above.
+- **What:** Rewrite "Project purpose" (the goal; the three products become the book, the practice project, and the harness with its dev agents). Under "Journal conventions", add book sections as living study notes with a logged revision history, the section pattern (question point, explanation, callouts, homework, evidence), and one section per session. Under "Who does what", the human does Piece I exercises with Claude Code. Every session ends with one process observation. Remove the radar throughout. This also shrinks the file, which every session loads into context.
+- **Why and evidence:** See the direction entry above. `AGENTS.md` (about 10 KB) is loaded at the start of every session and still describes the radar, so until it changes every session starts with the wrong goal in context.
 - **Status:** open
 
 ### 2026-12-19: `/day` writes one section per session
 - **Proposed by:** the human's note (drafted by the orchestrator)
-- **What:** `.claude/skills/day/SKILL.md`: the Planner picks the next section (open `/ask` questions first, then the outline, then the stage TODO) and at most 3 tasks that build it. The Reporter writes or extends that section and a short changelog entry instead of a full build log. Step 7 shows the section. The session ends with one process observation and any proposal.
+- **What:** `.claude/skills/day/SKILL.md`: the Planner picks the next section (open `/ask` questions first, then the book outline, then the stage TODO) and at most 3 tasks that build it. For a Piece I section the session starts by handing the human an exercise and then studies what happened. The Reporter writes or extends that section and a short changelog entry. Step 7 shows the section. The session ends with one process observation and any proposal.
 - **Why and evidence:** See the direction entry above.
 - **Status:** open
 
-### 2026-12-19: Planner and Reporter roles for the book
+### 2026-12-19: Planner, Reporter and Scout roles for the book
 - **Proposed by:** the human's note (drafted by the orchestrator)
-- **What:** `.claude/agents/planner.md`: read open `/ask` questions and the book outline before the stage TODO, and name the target section. `.claude/agents/reporter.md`: becomes the book's author. It writes sections in the crux, explanation, callouts, homework and evidence pattern; keeps the radar pipeline map and glossary as an appendix; and writes the changelog entry. The current build-log rules (walkthrough, plain explanations, big picture) carry over into the section format.
+- **What:** `.claude/agents/planner.md`: read open `/ask` questions and the book outline before the stage TODO, and name the target section. `.claude/agents/reporter.md`: becomes the book's author. It writes sections in the section pattern, carrying over the walkthrough, plain-explanation and big-picture rules, and writes the changelog entry; the radar pipeline map is dropped. `.claude/agents/scout.md`: drop the radar framing; it reads `sources.yaml` at update passes to keep sections current.
 - **Why and evidence:** See the direction entry above.
 - **Status:** open
 
-### 2026-12-19: New `/ask` skill; `/note` can attach to a section
+### 2026-12-19: New `/ask` skill; `/note` can attach to a section; `/concept` writes into the book
 - **Proposed by:** the human's note (drafted by the orchestrator)
-- **What:** New `.claude/skills/ask/SKILL.md`: records the human's question in `documentation/questions.md` (open or answered, plus the section that answers it). The next session answers it as a subsection or as a *Question* callout. `.claude/skills/note/SKILL.md`: offer to attach the note to a book section as a *Your note* callout, in the human's words, as well as publishing it as a post.
+- **What:** New `.claude/skills/ask/SKILL.md`: records the human's question in `documentation/questions.md` (open or answered, plus the section that answers it). The next session answers it as a subsection or as a *Question* callout. `.claude/skills/note/SKILL.md`: offer to attach the note to a book section as a *Your note* callout, in the human's words, as well as publishing it as a post. `.claude/skills/concept/SKILL.md`: drop the radar example.
 - **Why and evidence:** The human: "ask is good, and note to have it added as one of those colored bubbles in books".
 - **Status:** open
 
@@ -65,9 +65,4 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 <!-- One entry per task the Planner selected:
 - YYYY-MM-DD · <task> · acceptance: <criteria> · result: accepted | rejected | carried over -->
 
-- 2026-12-19 · T1: Prove the site renders concept notes and author bylines; check off the site-builder TODO item · acceptance: tests show a concept note renders to `concepts/<slug>.html` and is listed in `concepts/index.html`, and a post page carries each author's display name with class `author-human` or `author-agent`; `make check` passes · result: accepted (Evaluator; `make check` 20 passed at the time)
-- 2026-12-19 · T2: Close content-safety and validation test gaps; check off the untrusted-content and invalid-post TODO items · acceptance: `<script>` in title or summary escaped on post page, index and feed; `vbscript:` and `file:` links removed; missing required fields and invalid dates raise `SiteError` · result: accepted (Evaluator; `make check` 32 passed; fixed a raw `ValueError` on dates like `2026-13-45`)
-- 2026-12-19 · T3: radar `Settings` loader for `LAB_MODEL` and `LAB_EFFORT` · result: carried over (day paused for the restructure; the next build day picks it from the TODO)
-- 2026-12-19 (day 2, `day/2026-12-19-2`) · T1: radar `Settings` reads `LAB_MODEL` and `LAB_EFFORT` from an environment mapping and fails clearly when either is missing or empty · acceptance: `Settings.from_env({...})` returns both values; a missing or empty variable raises an error whose message names the variable; no model ID appears in logic; `make check` passes · result: accepted (commit 216ff66; Evaluator: all criteria met, `make check` 41 passed)
-- 2026-12-19 (day 2) · T2: radar `ItemSummary` pydantic schema (title, summary, topics, claim type, evidence label, changes-practice yes/no with reason) with unit tests · acceptance: a valid dict validates; unknown evidence label, empty title, empty topics, missing reason and extra fields each raise `ValidationError`; `make check` passes · result: accepted (commit 150f780; Evaluator: all criteria met, `make check` 54 passed; open: whether structured outputs accept `minLength`/`minItems`, for the summarize task)
-- 2026-12-19 (day 2) · T3: `lab_harness.calls` maps each stop reason to an explicit outcome; fake-client tests cover `end_turn`, `max_tokens`, `refusal` · acceptance: `end_turn` returns the text; `max_tokens` and `refusal` raise distinct exceptions carrying the stop reason; any other or unknown stop reason raises rather than passing silently; no network, no env reads; CHANGELOG entry and version bump to 0.2.0; boundary test still passes; `make check` passes · result: accepted (commit 7a412c6; Evaluator: all criteria met, `make check` 66 passed; optional follow-ups: `text_of`/`TRUNCATED` public without a direct test, `MessagesAPI` docstring)
+Reset 2026-12-19 with the move to the study book; the radar-era entries are in git history.
