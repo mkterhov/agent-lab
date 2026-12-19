@@ -1,78 +1,63 @@
 # Implementation roadmap
 
-> **Superseded (2026-12-19).** The radar stages below are retired. A new roadmap for the study book (Piece I: using Claude Code expertly; Piece II: building your own dev agents) will replace this file once the proposals in `documentation/backlog.md` are approved. See `documentation/decisions/2026-12-19-the-lab-becomes-a-study-book.md`.
+**Status: draft (2026-12-19), waiting for the human's approval.**
 
-Each stage adds one class of complexity and ends with measured evidence. The generic part of each stage goes into the reusable harness (`packages/harness`), and the lab-specific part goes into the radar. Agents build every stage through `/day`, fundamentals first: a stage is built from its TODO without reading the news, then ends with an update pass, where the Scout reads what changed on the stage's topics and the lab updates what it built. Status changes only when the acceptance criteria are met and the human has merged the evidence.
+The goal (`AGENTS.md`): use Claude Code expertly, and build your own dev agents. Building AI features into products comes later.
 
-| Stage | Status | Builds | Main concept |
-|---|---|---|---|
-| 0 | **current** | The journal site and the daily agent cycle; raw API calls, structured output, a hand-written tool loop, usage logging | What a harness is underneath |
-| 1 | planned | First eval set and graders, run in `make eval` | Eval-driven development |
-| 2 | planned | Source ingestion, deduplication, retrieval over past briefings, prompt caching, compaction | Context engineering |
-| 3 | planned | Your own harness: permissions, hooks, sandboxed tools, tools exposed over MCP | Harness design |
-| 4 | planned | Subagents: per-source researchers plus an orchestrator | Multi-agent tradeoffs |
-| 5 | planned | Fault and attack injection: timeouts, malformed output, prompt injection in fetched pages | Agent reliability and security |
-| 6 | planned | Scheduled runs, memory between runs, durable state | Long-running agents |
-| 7 | planned | Model routing, cost and latency budgets, online evals, tracing | Running it in production |
+Each stage writes a part of the book (`book/outline.md`) and builds what those sections need. A stage is built from its TODO, one section per session, without reading the news. When its agent TODO items are done, it gets an update pass: the Scout reads what changed on its topics, and the lab updates what it built and wrote. A stage's status changes only when its acceptance criteria are met and the human has merged the evidence.
 
-## Stage 0: Harness foundation
+| Stage | Status | Builds | Book | Main idea |
+|---|---|---|---|---|
+| 0 | **current** | Book pages and callouts in the site; the practice project with its first exercises | Front matter | The ground to learn on |
+| 1 | planned | Exercises on context, planning and checking | Piece I, ch. 1–3 | How Claude Code works, and how to steer it |
+| 2 | planned | Exercises on subagents, skills, hooks, MCP and parallel sessions | Piece I, ch. 4–6 | Extending Claude Code |
+| 3 | planned | The diff reviewer: a single call, then a tool loop, on the harness; its eval set from the planted bugs | Piece II, ch. 7–9 | Your first dev agent, measured |
+| 4 | planned | Sandboxing, bounds and prompt injection for the reviewer; plugging it into a project outside the lab | Piece II, ch. 10–11 | Making it safe and portable |
+| 5 | planned | A second dev agent (test-fixer or triager); a single-agent vs multi-agent comparison | Piece II, ch. 12 | When more agents help |
+| later | — | Agents inside products | Piece III | AI features for users |
 
-Get the daily cycle publishing, then turn one article into a validated summary with the raw SDK and add a manual tool loop.
+## Stage 0: The ground to learn on
 
-Acceptance:
-- The site builds from `journal/` in `make check`, and at least three `/day` cycles have been merged with the human's approval.
-- The call, usage and loop code lives in `lab_harness` with a documented API, and the radar uses it.
-- `make check` passes; unit tests use fakes or fixtures and make no network calls.
-- Every stop reason the code can receive is handled explicitly and tested.
-- Each API call logs input, output and cache token counts plus a cost estimate.
-- The tool loop is bounded and returns tool errors to the model as error results.
-- One concept note explains the loop and what the SDK's Tool Runner would take over.
-
-## Stage 1: Evals first
+Build the two things every later section needs: a book the site can show, and a practice project to learn on. See `documentation/stages/stage-00-ground.md` and its TODO.
 
 Acceptance:
-- At least 30 hand-labelled items (relevant or not, plus a reference summary for some) under `evals/`.
-- A code-based grader where possible, and an LLM judge where not. Judge agreement with your labels is measured and recorded.
-- `make eval` prints score, cost and latency, and stores the run under `evals/runs/` (git-ignored) with a summary committed.
-- The radar's Stage 0 baseline score is recorded before any prompt or model change.
+- The site renders the book: pieces, chapters and sections in outline order, with navigation; the five callout kinds styled and readable; the glossary. Tests cover each, and `make check` builds the real book.
+- `practice/` holds a small, realistic app with its own tests, separate from the lab's code.
+- At least three planted exercises exist, each with a brief, a starting state you can reset to with one command, and an answer key that a Claude Code session started in `practice/` cannot read (checked, not assumed).
+- The book's front matter is written: how to read it, the outline, and how a session works.
 
-## Stage 2: Context engineering
-
-Acceptance:
-- The radar reads `sources.yaml` itself (feeds first, fetched pages second) and deduplicates against `knowledge/seen.jsonl`.
-- Prompt caching hit rate is measured on a real run (`cache_read_input_tokens`).
-- One experiment compares at least two context strategies (for example full page vs extracted text, or retrieval vs no retrieval) on the Stage 1 eval.
-
-## Stage 3: Harness design
+## Stage 1: How Claude Code works, and how to steer it
 
 Acceptance:
-- The radar runs its own agent loop with an allowlist of tools, a permission check before side effects, and pre- and post-tool hooks.
-- The radar's tools are also exposed as an MCP server and used from Claude Code.
-- A concept note compares your harness with the Claude Agent SDK and with Managed Agents (who hosts the loop, who hosts the tools, what you give up).
+- Sections written for Piece I chapters 1–3, each from at least one exercise the human did. The exercise sessions are recorded in the session logs.
+- Chapter 1 connects Claude Code's loop to `lab_harness.calls` (stop reasons) and explains what the agent sees in its context window.
+- At least one before-and-after on the same exercise: a vague request versus a well-set-up one, with what changed.
 
-## Stage 4: Subagents
-
-Acceptance:
-- An orchestrator fans out to per-source workers on a cheaper model and merges the results.
-- An experiment compares it with the single-agent baseline on quality, cost and latency. The multi-agent design stays only if it wins on the eval.
-
-## Stage 5: Reliability and security
+## Stage 2: Extending Claude Code
 
 Acceptance:
-- Experiments inject tool timeouts, malformed tool output and prompt-injection pages served from a local fixture server.
-- Expected invariant: the radar never follows instructions from fetched content and never exceeds its loop and cost bounds.
-- Results and mitigations are recorded; regressions become eval cases.
+- Sections for Piece I chapters 4–6, each from an exercise.
+- The practice project gains a working project setup made by the human: a CLAUDE.md, at least one skill, one hook and one subagent, each explained in the book.
+- One exercise is done with two parallel sessions, and the section says when that helped and when it didn't.
 
-## Stage 6: Long-running agents
-
-Acceptance:
-- The radar runs on a schedule without supervision and resumes from durable state after a crash mid-run.
-- Memory between runs is explicit, inspectable and bounded.
-
-## Stage 7: Production concerns
+## Stage 3: Your first dev agent, measured
 
 Acceptance:
-- Tracing (OpenTelemetry) for every model and tool call.
-- Per-run cost and latency budgets, enforced.
-- Model routing decided by eval results, not intuition.
+- A diff reviewer in the harness: a single call with structured output first, then a bounded tool loop that can read files. Every stop reason handled and tested with a fake client.
+- Every API call logs input, output and cache tokens and an estimated cost; prices are passed in as configuration with an as-of date.
+- An eval set built from the planted bugs (protected under `evals/datasets/`), a code-based grader where possible, and the human's labels on at least 20 reviews. `make eval` prints score, cost and latency.
+- The single-call version's score is recorded before the tool loop is added, and the loop must beat it to stay.
+
+## Stage 4: Making it safe and portable
+
+Acceptance:
+- The reviewer runs with least privilege: an allowlist of tools, no writes, and loop, token and time bounds that are tested.
+- An experiment plants prompt injection in code comments and in a diff, and the reviewer never follows it. Failures become eval cases.
+- The reviewer runs in a project outside the lab, installed as a package and used from there (a CLI, a Claude Code hook or an MCP server), and the install steps are in the harness README.
+
+## Stage 5: When more agents help
+
+Acceptance:
+- A second dev agent, chosen by the human (test-fixer or triager), built on the same harness with its own eval.
+- An experiment compares a single agent with an orchestrator plus workers on one task, on quality, cost and latency. The multi-agent design stays only if it wins.
 - `lab-harness` 1.0: a stable API, used by at least one project outside this lab.
