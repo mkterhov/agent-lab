@@ -27,10 +27,12 @@ Evidence 2026-12-19 (invalid posts): `test_invalid_posts_fail_the_build` (unknow
 
 ## Harness and radar: single call
 
-- [ ] Settings object reads `LAB_MODEL` and `LAB_EFFORT` from the environment and fails clearly when missing
+- [x] Settings object reads `LAB_MODEL` and `LAB_EFFORT` from the environment and fails clearly when missing
 - [ ] `ItemSummary` schema (pydantic) with unit tests for valid and invalid data
 - [ ] Summarize a fixture article into `ItemSummary` using structured outputs
 - [ ] `lab_harness.calls`: handle each stop reason explicitly; unit tests with a fake client cover `end_turn`, `max_tokens` and `refusal`
+
+Evidence 2026-12-19 (settings): `src/agent_lab/settings.py` adds `Settings.from_env(env)` (mapping, defaults to `os.environ`) and `SettingsError`. Tests in `tests/test_settings.py`, all passing explicit dicts with made-up values and never reading the real environment or `.env`: `test_settings_from_env_reads_model_and_effort`, `test_settings_missing_model_names_it`, `test_settings_missing_effort_names_it`, and `test_settings_blank_value_counts_as_missing` (empty, spaces, tab-newline, for each variable). The tests first failed at collection because the module did not exist. With the implementation broken on purpose they failed as expected: no `.strip()` (4 failed, the whitespace cases), the empty check removed (8 failed), the variable name dropped from the message (8 failed), `effort` reading `LAB_MODEL` (5 failed); each passed again on the reverted code. `make test ARGS='-k settings'`: 9 passed, 32 deselected. `make check`: ruff clean, 24 files formatted, mypy 0 issues in 10 source files, pytest 41 passed.
 
 ## Harness: observability
 
