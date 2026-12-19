@@ -234,3 +234,121 @@ def test_post_with_invalid_date_fails(lab: Path, date: str) -> None:
     (lab / "journal" / "2026-12-19-bad.md").write_text(post("Bad", date))
     with pytest.raises(SiteError, match="invalid date"):
         build(lab, lab / "site", TODAY, env={})
+
+
+# --- Book sections ---------------------------------------------------------------------
+
+
+def section(
+    title: str, piece: int, chapter: int, order: int, authors: str = "[scout]", body: str = ""
+) -> str:
+    front = (
+        f'title: "{title}"\npiece: {piece}\nchapter: {chapter}\norder: {order}\n'
+        f'question: "What is {title}?"\nas_of: 2026-12-19\nrevised: [2026-12-19]\n'
+        f"authors: {authors}\n"
+    )
+    return f"---\n{front}---\n\n{body or f'Body of {title}.'}\n"
+
+
+@pytest.fixture
+def book(lab: Path) -> Path:
+    """Three sections written out of order, plus the files that are not sections."""
+    directory = lab / "book"
+    directory.mkdir()
+    (directory / "loop.md").write_text(section("The loop", 1, 1, 1))
+    (directory / "reading.md").write_text(section("Reading", 0, 0, 1))
+    (directory / "context.md").write_text(section("Context", 1, 1, 2))
+    (directory / "outline.md").write_text("# Outline\n\n- How do I read this book? · planned\n")
+    (directory / "glossary.md").write_text("# Glossary\n")
+    (directory / "README.md").write_text("# Book\n")
+    return lab
+
+
+def _nav_link(page: str, rel: str) -> str | None:
+    """The href of the previous or next link in the section's nav, or None if absent."""
+    nav = _between(page, '<nav class="section-nav">', "</nav>")
+    marker = f'rel="{rel}" href="'
+    if marker not in nav:
+        return None
+    return _between(nav, marker, '"')
+
+
+def test_book_sections_render_in_outline_order_with_previous_and_next(book: Path) -> None:
+    out = book / "site"
+    build(book, out, TODAY, env={})
+
+    slugs = ("reading", "loop", "context")
+    pages = {slug: (out / "book" / f"{slug}.html").read_text() for slug in slugs}
+    assert _nav_link(pages["reading"], "prev") is None, "first section has no previous"
+    assert _nav_link(pages["reading"], "next") == "/book/loop.html"
+    assert _nav_link(pages["loop"], "prev") == "/book/reading.html"
+    assert _nav_link(pages["loop"], "next") == "/book/context.html"
+    assert _nav_link(pages["context"], "prev") == "/book/loop.html"
+    assert _nav_link(pages["context"], "next") is None, "last section has no next"
+    assert "What is The loop?" in pages["loop"]
+    assert "Body of The loop." in pages["loop"]
+
+
+def test_book_skips_outline_glossary_and_readme(book: Path) -> None:
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    assert sorted(p.name for p in (out / "book").iterdir()) == [
+        "context.html",
+        "loop.html",
+        "reading.html",
+    ]
+
+
+def test_book_with_only_an_outline_builds(lab: Path) -> None:
+    (lab / "book").mkdir()
+    (lab / "book" / "outline.md").write_text("# Outline\n")
+    build(lab, lab / "site", TODAY, env={})
+
+
+def test_book_section_without_front_matter_names_the_file(book: Path) -> None:
+    (book / "book" / "bare.md").write_text("# Just markdown\n")
+    with pytest.raises(SiteError, match=r"bare\.md: missing front matter"):
+        build(book, book / "site", TODAY, env={})
+
+
+@pytest.mark.parametrize(
+    "field", ["title", "piece", "chapter", "order", "question", "as_of", "revised", "authors"]
+)
+def test_book_section_missing_a_required_field_names_file_and_field(book: Path, field: str) -> None:
+    text = section("Bad", 1, 1, 3)
+    text = "".join(line for line in text.splitlines(True) if not line.startswith(f"{field}:"))
+    (book / "book" / "bad.md").write_text(text)
+    with pytest.raises(SiteError, match=rf"bad\.md: missing '{field}'"):
+        build(book, book / "site", TODAY, env={})
+
+
+def test_book_section_with_unknown_author_names_file_and_field(book: Path) -> None:
+    (book / "book" / "bad.md").write_text(section("Bad", 1, 1, 3, authors="[stranger]"))
+    with pytest.raises(SiteError, match=r"bad\.md: unknown authors \['stranger'\] in 'authors'"):
+        build(book, book / "site", TODAY, env={})
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "field"),
+    [
+        ("piece: 1", "piece: one", "piece"),
+        ("order: 3", "order: true", "order"),
+        ("revised: [2026-12-19]", "revised: 2026-12-19", "revised"),
+        ("as_of: 2026-12-19", "as_of: soon", "as_of"),
+    ],
+)
+def test_book_section_with_a_bad_value_names_file_and_field(
+    book: Path, old: str, new: str, field: str
+) -> None:
+    (book / "book" / "bad.md").write_text(section("Bad", 1, 1, 3).replace(old, new))
+    with pytest.raises(SiteError, match=rf"bad\.md: .*'{field}'"):
+        build(book, book / "site", TODAY, env={})
+
+
+def test_book_section_body_is_escaped(book: Path) -> None:
+    (book / "book" / "evil.md").write_text(section("Evil", 1, 2, 1, body=SCRIPT))
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    page = (out / "book" / "evil.html").read_text()
+    assert "<script" not in page
+    assert "&lt;script&gt;" in page

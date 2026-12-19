@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import byline %}
+{% block title %}{{ section.title }} · {{ site.title }}{% endblock %}
+{% block main %}
+<article class="post section">
+  <p class="meta"><span class="badge fresh">as of {{ section.as_of.isoformat() }}</span> <span>revised {% for day in section.revised %}<time datetime="{{ day.isoformat() }}">{{ day.isoformat() }}</time>{% if not loop.last %}, {% endif %}{% endfor %}</span></p>
+  <h1>{{ section.title }}</h1>
+  <p class="question">{{ section.question }}</p>
+  {{ byline(section.authors) }}
+  <div class="prose">{{ section.html|safe }}</div>
+</article>
+<nav class="section-nav">
+  {% if previous %}<a class="prev" rel="prev" href="{{ base }}book/{{ previous.slug }}.html">&larr; {{ previous.title }}</a>{% else %}<span></span>{% endif %}
+  {% if next %}<a class="next" rel="next" href="{{ base }}book/{{ next.slug }}.html">{{ next.title }} &rarr;</a>{% endif %}
+</nav>
+{% endblock %}

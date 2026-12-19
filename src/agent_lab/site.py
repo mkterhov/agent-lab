@@ -1,8 +1,8 @@
-"""Static site builder for the journal.
+"""Static site builder for the journal and the book.
 
-Renders `journal/` posts, practice notes and concept notes into `site/`, with an RSS feed.
-Posts can carry web content (the Scout writes them), so Markdown is rendered with raw HTML
-escaped and unsafe link schemes removed.
+Renders `journal/` posts, `book/` sections, practice notes and concept notes into `site/`,
+with an RSS feed. Posts can carry web content (the Scout writes them), so Markdown is
+rendered with raw HTML escaped and unsafe link schemes removed.
 """
 
 from __future__ import annotations
@@ -30,6 +30,9 @@ KINDS = frozenset({"briefing", "build-log", "note", "decision", "experiment", "m
 AUTHOR_KINDS = frozenset({"human", "agent"})
 UNSAFE_SCHEMES = frozenset({"javascript", "data", "vbscript", "file"})
 MARKER = ".agent-lab-site"
+SECTION_FIELDS = ("title", "piece", "chapter", "order", "question", "as_of", "revised", "authors")
+# Files in book/ that sit beside the sections but are not sections themselves.
+BOOK_NON_SECTIONS = frozenset({"outline.md", "glossary.md", "README.md"})
 
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.DOTALL)
 _AS_OF = re.compile(r"^- \*\*As of:\*\*\s*(\d{4}-\d{2}-\d{2})", re.MULTILINE)
@@ -68,6 +71,27 @@ class Post:
     summary: str
     tags: tuple[str, ...]
     html: str
+
+
+@dataclass(frozen=True)
+class Section:
+    """One book section. `piece` and `chapter` are 0 for the front matter of the book."""
+
+    slug: str
+    title: str
+    piece: int
+    chapter: int
+    order: int
+    question: str
+    as_of: dt.date
+    revised: tuple[dt.date, ...]
+    authors: tuple[Author, ...]
+    html: str
+
+    @property
+    def position(self) -> tuple[int, int, int]:
+        """Where the section sits in the outline; the book is read in this order."""
+        return (self.piece, self.chapter, self.order)
 
 
 @dataclass(frozen=True)
@@ -223,6 +247,65 @@ def load_posts(directory: Path, config: SiteConfig) -> list[Post]:
     return sorted(posts, key=lambda post: (post.date, post.slug), reverse=True)
 
 
+def _author_list(value: Any, config: SiteConfig, source: Path) -> tuple[Author, ...]:
+    keys = _string_list(value, "authors", source)
+    if not keys:
+        raise SiteError(f"{source}: 'authors' is empty")
+    unknown = [key for key in keys if key not in config.authors]
+    if unknown:
+        raise SiteError(f"{source}: unknown authors {unknown} in 'authors'; add them to site.yaml")
+    return tuple(config.authors[key] for key in keys)
+
+
+def _section_int(value: Any, field: str, source: Path) -> int:
+    # bool is a subclass of int, and `order: yes` should not quietly become 1.
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        raise SiteError(f"{source}: {field!r} must be a whole number >= 0, got {value!r}")
+    return value
+
+
+def _section_date(value: Any, field: str, source: Path) -> dt.date:
+    try:
+        return _as_date(value, source)
+    except SiteError as error:
+        raise SiteError(f"{source}: {field!r} is not a date ({value!r})") from error
+
+
+def load_section(path: Path, config: SiteConfig) -> Section:
+    """Load one book section. Every field is required, so a bad section fails the build."""
+    meta, body = _split_front_matter(path.read_text(), path)
+    for field in SECTION_FIELDS:
+        if field not in meta:
+            raise SiteError(f"{path}: missing {field!r}")
+    revised = meta["revised"]
+    if not isinstance(revised, list) or not revised:
+        raise SiteError(f"{path}: 'revised' must be a non-empty list of dates")
+    return Section(
+        slug=path.stem,
+        title=str(meta["title"]),
+        piece=_section_int(meta["piece"], "piece", path),
+        chapter=_section_int(meta["chapter"], "chapter", path),
+        order=_section_int(meta["order"], "order", path),
+        question=str(meta["question"]),
+        as_of=_section_date(meta["as_of"], "as_of", path),
+        revised=tuple(_section_date(day, "revised", path) for day in revised),
+        authors=_author_list(meta["authors"], config, path),
+        html=render_markdown(body),
+    )
+
+
+def load_sections(directory: Path, config: SiteConfig) -> list[Section]:
+    """All sections in `directory`, in reading order: (piece, chapter, order), then slug."""
+    if not directory.is_dir():
+        return []
+    sections = [
+        load_section(path, config)
+        for path in directory.glob("*.md")
+        if path.name not in BOOK_NON_SECTIONS
+    ]
+    return sorted(sections, key=lambda section: (section.position, section.slug))
+
+
 def load_note(path: Path) -> Note:
     text = path.read_text()
     lines = text.splitlines()
@@ -294,6 +377,7 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
     posts = load_posts(root / "journal", config)
     practices = load_notes(root / "documentation" / "practices")
     concepts = load_notes(root / "documentation" / "concepts")
+    book = load_sections(root / "book", config)
     stats = compute_stats(posts)
 
     templates = _environment()
@@ -335,6 +419,16 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
                     **common, section=section, heading=heading, note=note
                 ),
             )
+    for i, chapter_section in enumerate(book):
+        _write(
+            out / "book" / f"{chapter_section.slug}.html",
+            templates.get_template("section.html").render(
+                **common,
+                section=chapter_section,
+                previous=book[i - 1] if i > 0 else None,
+                next=book[i + 1] if i + 1 < len(book) else None,
+            ),
+        )
     _write(out / "feed.xml", templates.get_template("feed.xml").render(**common, posts=posts))
     style = resources.files("agent_lab").joinpath("static/style.css").read_text()
     _write(out / "style.css", style)

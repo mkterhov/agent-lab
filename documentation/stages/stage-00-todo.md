@@ -6,11 +6,15 @@ Check an item only after its behavior was verified, and add the evidence (test n
 
 ## The book in the site
 
-- [ ] Sections in `book/` render to pages, ordered by `book/outline.md`, with previous and next links (tests)
+- [x] Sections in `book/` render to pages, ordered by `book/outline.md`, with previous and next links (tests)
 - [ ] A book index page shows the outline: pieces, chapters, sections, and which are written yet (test)
 - [ ] The five callout kinds render with their own label and color; text inside them is still escaped (tests, including a `<script>` inside a callout)
 - [ ] `book/glossary.md` renders, and `make check` fails on a section with missing front matter
 - [ ] The site's home page leads with the book; journal posts move to a "Log" page
+
+Evidence:
+
+- Sections render in outline order (2026-12-19, branch `day/2026-12-19-3`): the order comes from each section's front matter `(piece, chapter, order)`, which uses the outline's numbering (front matter of the book is `piece: 0, chapter: 0`). Tests in `tests/test_site.py`: `test_book_sections_render_in_outline_order_with_previous_and_next`, `test_book_skips_outline_glossary_and_readme`, `test_book_with_only_an_outline_builds`, `test_book_section_without_front_matter_names_the_file`, `test_book_section_missing_a_required_field_names_file_and_field` (8 fields), `test_book_section_with_unknown_author_names_file_and_field`, `test_book_section_with_a_bad_value_names_file_and_field`, `test_book_section_body_is_escaped`. `make test ARGS='-k book'`: 18 passed. `make check`: ruff clean, mypy clean, 61 passed. The "fails on missing front matter" half of the glossary item is covered by these tests; the glossary page itself is not built yet, so that item stays open.
 
 ## The practice project
 

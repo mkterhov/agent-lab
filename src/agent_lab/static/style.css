@@ -94,3 +94,6 @@ h1 { font-size: 2rem; margin: 0.25rem 0 0.5rem; }
 .tags { display: flex; gap: 0.6rem; color: var(--muted); font-size: 0.85rem; margin-top: 2rem; }
 .site-footer { border-top: 1px solid var(--line); padding-top: 1rem; padding-bottom: 2rem; color: var(--muted); font-size: 0.85rem; }
 .legend { display: flex; gap: 0.4rem; }
+.section .question { font-size: 1.1rem; font-style: italic; color: var(--muted); margin: 0.2rem 0 0.6rem; }
+.section-nav { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1rem; }
+.section-nav .next { margin-left: auto; text-align: right; }
