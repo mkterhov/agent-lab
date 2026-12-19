@@ -18,6 +18,12 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** The lab exists for the human to learn the fundamentals in order. On 2026-12-19 the first briefing produced three proposals about Stage 1 and Stage 3 topics while Stage 0 had barely started, which pulled attention ahead of the roadmap. The human's decisions in session: the Scout runs only at update passes; only breaking changes interrupt a stage.
 - **Status:** approved by the human in session (2026-12-19); edits on `day/2026-12-19-restructure`, merge pending their approval.
 
+### 2026-12-19: Show the human what changed, and keep the study context in the build log
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **What:** The Reporter gets the day's full diff (it has no shell, so the orchestrator saves it to a file) and writes every excerpt from it. Its "What got built" section becomes a per-task walkthrough (what it does and why, the key code, how it fits, how to try it, what the evidence doesn't show), and "What to learn from today" becomes "Study", with depth matched to the concept. Before the merge question, the orchestrator shows the walkthrough. When the human asks to go deeper, the Reporter adds the answer to the build log, so the post stays the record. Changes: `.claude/skills/day/SKILL.md` (steps 5 and 7), `.claude/agents/reporter.md`.
+- **Why and evidence:** After the 2026-12-19 day-2 run the human said they "didn't see what the changes were": step 7 showed only task names, verdicts and `git diff --stat`, and the Reporter wrote the build log from the agents' reports without seeing the code.
+- **Status:** approved by the human in session (2026-12-19); applied on disk the same day. `.claude/` is untracked (`.git/info/exclude`), so the edits are on no branch; only this record is committed, on `day/2026-12-19-study`.
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
