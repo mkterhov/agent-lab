@@ -38,6 +38,15 @@ _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.DOTALL)
 _AS_OF = re.compile(r"^- \*\*As of:\*\*\s*(\d{4}-\d{2}-\d{2})", re.MULTILINE)
 _STALE_AFTER = re.compile(r"^- \*\*Stale after:\*\*\s*(\d{4}-\d{2}-\d{2})", re.MULTILINE)
 _CONTROL = re.compile(r"[\x00-\x20]")
+# A callout is a blockquote whose first line is `[!kind]`; the label is what the reader sees.
+CALLOUT_LABELS = {
+    "note": "Note",
+    "watch-out": "Watch out",
+    "inside-claude-code": "Inside Claude Code",
+    "question": "Question",
+    "your-note": "Your note",
+}
+_CALLOUT_MARKER = re.compile(r"\A\[!([a-z-]+)\][ \t]*\n?")
 
 
 class SiteError(ValueError):
@@ -131,10 +140,39 @@ class _StripUnsafeLinks(Treeprocessor):
                     del element.attrib[attribute]
 
 
+class _Callouts(Treeprocessor):
+    """Turn `> [!kind]` blockquotes into labelled callouts.
+
+    It works on the element tree after inline parsing, so the callout's content has
+    already been through the same escaping as any other text; it only adds a class and a
+    label element. Unknown kinds are left as plain blockquotes.
+    """
+
+    def run(self, root: Element) -> None:
+        # A list, because the loop changes the tree it walks.
+        for quote in list(root.iter("blockquote")):
+            first = quote[0] if len(quote) else None
+            if first is None or first.tag != "p" or first.text is None:
+                continue
+            match = _CALLOUT_MARKER.match(first.text)
+            if match is None or match.group(1) not in CALLOUT_LABELS:
+                continue
+            kind = match.group(1)
+            first.text = first.text[match.end() :]
+            if not first.text.strip() and len(first) == 0:
+                quote.remove(first)
+            quote.set("class", f"callout callout-{kind}")
+            label = Element("p", {"class": "callout-label"})
+            label.text = CALLOUT_LABELS[kind]
+            quote.insert(0, label)
+
+
 class _SafeMarkdown(Extension):
     def extendMarkdown(self, md: markdown.Markdown) -> None:
         md.preprocessors.deregister("html_block")
         md.inlinePatterns.deregister("html")
+        # Below "inline" (20), so callouts see the parsed and escaped text.
+        md.treeprocessors.register(_Callouts(md), "callouts", 5)
         md.treeprocessors.register(_StripUnsafeLinks(md), "strip_unsafe_links", 0)
 
 

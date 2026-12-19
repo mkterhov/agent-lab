@@ -1,9 +1,11 @@
 """The journal site: content validation, rendering safety, and the real repo's journal."""
 
 import datetime as dt
+import re
 from pathlib import Path
 from xml.etree import ElementTree
 
+import markdown
 import pytest
 
 from agent_lab.site import SiteError, build, render_markdown
@@ -354,3 +356,78 @@ def test_book_section_body_is_escaped(book: Path) -> None:
     page = (out / "book" / "evil.html").read_text()
     assert "<script" not in page
     assert "&lt;script&gt;" in page
+
+
+# --- Callouts --------------------------------------------------------------------------
+
+CALLOUT_LABELS = {
+    "note": "Note",
+    "watch-out": "Watch out",
+    "inside-claude-code": "Inside Claude Code",
+    "question": "Question",
+    "your-note": "Your note",
+}
+
+
+@pytest.mark.parametrize(("kind", "label"), CALLOUT_LABELS.items())
+def test_callout_renders_with_class_and_label(kind: str, label: str) -> None:
+    html = render_markdown(f"> [!{kind}]\n> The body text.\n")
+    assert f'class="callout callout-{kind}"' in html
+    assert f'<p class="callout-label">{label}</p>' in html
+    assert "The body text." in html
+    assert "[!" not in html
+
+
+def test_callout_marker_on_its_own_paragraph_leaves_no_empty_paragraph() -> None:
+    html = render_markdown("> [!note]\n>\n> Second paragraph.\n")
+    assert 'class="callout callout-note"' in html
+    assert "<p></p>" not in html
+    assert "Second paragraph." in html
+    assert "[!" not in html
+
+
+def test_callout_marker_with_text_on_the_same_line() -> None:
+    html = render_markdown("> [!watch-out] Mind the gap.\n")
+    assert 'class="callout callout-watch-out"' in html
+    assert "<p>Mind the gap.</p>" in html
+
+
+def test_callout_ordinary_blockquote_is_unchanged() -> None:
+    text = "> Just a quote.\n> Over two lines.\n"
+    plain = markdown.markdown(text, output_format="html")
+    html = render_markdown(text)
+    assert html == plain
+    assert "callout" not in html
+
+
+def test_callout_unknown_kind_renders_as_plain_blockquote() -> None:
+    html = render_markdown("> [!danger]\n> Not one of the five.\n")
+    assert "callout" not in html
+    assert "<blockquote>" in html
+    assert "[!danger]" in html
+
+
+def test_callout_content_is_escaped() -> None:
+    html = render_markdown('> [!note]\n> Hello <script>alert("x")</script>\n')
+    assert 'class="callout callout-note"' in html
+    assert "<script" not in html
+    assert "&lt;script&gt;" in html
+
+
+def test_callout_unsafe_link_is_stripped() -> None:
+    html = render_markdown("> [!question]\n> [click](javascript:alert(1))\n")
+    assert 'class="callout callout-question"' in html
+    assert "href" not in html
+    assert "click" in html
+
+
+def test_callout_kinds_each_have_their_own_style() -> None:
+    css = (Path(__file__).parents[1] / "src" / "agent_lab" / "static" / "style.css").read_text()
+    colors = set()
+    for kind in CALLOUT_LABELS:
+        rule = re.search(rf"\.callout-{kind} \{{([^}}]*)\}}", css)
+        assert rule is not None, kind
+        color = re.search(r"--callout:\s*([^;]+);", rule.group(1))
+        assert color is not None, kind
+        colors.add(color.group(1).strip())
+    assert len(colors) == len(CALLOUT_LABELS)

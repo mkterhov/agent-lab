@@ -97,3 +97,17 @@ h1 { font-size: 2rem; margin: 0.25rem 0 0.5rem; }
 .section .question { font-size: 1.1rem; font-style: italic; color: var(--muted); margin: 0.2rem 0 0.6rem; }
 .section-nav { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1rem; }
 .section-nav .next { margin-left: auto; text-align: right; }
+.prose blockquote.callout {
+  color: var(--fg); background: var(--card); border: 1px solid var(--line);
+  border-left: 4px solid var(--callout); border-radius: var(--radius); padding: 0.6rem 1rem;
+}
+.callout-label {
+  margin: 0 0 0.3rem; font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--callout);
+}
+.callout > :last-child { margin-bottom: 0; }
+.callout-note { --callout: #1f5fbf; }
+.callout-watch-out { --callout: #b3261e; }
+.callout-inside-claude-code { --callout: #c15f3c; }
+.callout-question { --callout: #6a3fb5; }
+.callout-your-note { --callout: #2e7d32; }

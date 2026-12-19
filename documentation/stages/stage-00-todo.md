@@ -8,13 +8,14 @@ Check an item only after its behavior was verified, and add the evidence (test n
 
 - [ ] Sections in `book/` render to pages, ordered by `book/outline.md`, with previous and next links (tests)
 - [ ] A book index page shows the outline: pieces, chapters, sections, and which are written yet (test)
-- [ ] The five callout kinds render with their own label and color; text inside them is still escaped (tests, including a `<script>` inside a callout)
+- [x] The five callout kinds render with their own label and color; text inside them is still escaped (tests, including a `<script>` inside a callout)
 - [ ] `book/glossary.md` renders, and `make check` fails on a section with missing front matter
 - [ ] The site's home page leads with the book; journal posts move to a "Log" page
 
 Evidence:
 
 - Sections render in order, partial (80dcb84, branch `day/2026-12-19-3`): sections render in (piece, chapter, order) front-matter order with previous/next links, tested by `test_book_sections_render_in_outline_order_with_previous_and_next`, `test_book_skips_outline_glossary_and_readme`, `test_book_with_only_an_outline_builds`; bad front matter fails the build naming the file and field, tested by `test_book_section_without_front_matter_names_the_file`, `test_book_section_missing_a_required_field_names_file_and_field` (8 fields), `test_book_section_with_unknown_author_names_file_and_field`, `test_book_section_with_a_bad_value_names_file_and_field` (6 cases, including an empty `title` or `question`, added in the revision commit); the body is escaped (`test_book_section_body_is_escaped`). Nothing yet ties those numbers to `book/outline.md`, so the item stays open. The "fails on missing front matter" half of the glossary item is covered by these tests; the glossary page itself is not built yet, so that item stays open too.
+- Callouts (branch `day/2026-12-19-3`): `> [!note]`, `[!watch-out]`, `[!inside-claude-code]`, `[!question]` and `[!your-note]` blockquotes render as `<blockquote class="callout callout-<kind>">` with a label paragraph (Note, Watch out, Inside Claude Code, Question, Your note) and the marker removed, via a treeprocessor inside `render_markdown`'s safe path. Tests: `test_callout_renders_with_class_and_label` (5 kinds), `test_callout_marker_on_its_own_paragraph_leaves_no_empty_paragraph`, `test_callout_marker_with_text_on_the_same_line`, `test_callout_ordinary_blockquote_is_unchanged`, `test_callout_unknown_kind_renders_as_plain_blockquote`, `test_callout_content_is_escaped` (`<script>` inside a callout), `test_callout_unsafe_link_is_stripped` (`javascript:` link), `test_callout_kinds_each_have_their_own_style` (one `style.css` rule and a distinct color per kind). `make test ARGS='-k callout'`: 12 passed; `make check`: ruff, format and mypy clean, 75 passed.
 
 ## The practice project
 
