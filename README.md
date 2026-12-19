@@ -2,7 +2,7 @@
 
 A never-ending study of AI engineering, written half by a human and half by agents.
 
-> **Changing direction (2026-12-19):** the lab is becoming a study book about using Claude Code expertly and building your own dev agents, practiced on an exercise project. The radar is retired. See `documentation/decisions/2026-12-19-the-lab-becomes-a-study-book.md`. Parts of this README still describe the old setup until the proposals in `documentation/backlog.md` are approved.
+> **Changing direction (2026-12-19):** the lab is becoming a study book about using Claude Code expertly and building your own dev agents, practiced on an exercise project. The radar is retired. See `documentation/decisions/2026-12-19-the-lab-becomes-a-study-book.md`. Parts of this README still describe the old setup; `AGENTS.md` is current.
 
 Each day, a Claude Code session runs `/day`. Subagents choose a few small tasks from the current roadmap stage, build them, check them and write about it. The lab works fundamentals first: once a stage's TODO is done, an update pass reads what changed in the field on that stage's topics and updates what was built. The human approves the merge and adds their own notes. Everything is published as a journal website. Over the stages, the lab builds a reusable agent harness (`packages/harness`), which you can use in other projects,.
 

@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status: draft (2026-12-19), waiting for the human's approval.**
+**Status:** approved by the human (2026-12-19).
 
 The goal (`AGENTS.md`): use Claude Code expertly, and build your own dev agents. Building AI features into products comes later.
 

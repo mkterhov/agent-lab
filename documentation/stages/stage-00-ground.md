@@ -1,6 +1,6 @@
 # Stage 0: The ground to learn on
 
-**Status: draft (2026-12-19), waiting for the human's approval.**
+**Status:** current, approved by the human (2026-12-19).
 
 Every later section needs two things: a book the site can show, and a practice project to learn on. This stage builds both, and writes the book's front matter. Acceptance criteria are in the roadmap; the work is in [stage-00-todo.md](stage-00-todo.md).
 

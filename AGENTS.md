@@ -23,8 +23,9 @@ Optimize for what the human can learn and reuse. Honest evidence beats volume.
 Authoritative documents:
 
 - Design decision: `documentation/decisions/2026-12-19-the-lab-becomes-a-study-book.md`
-- Roadmap and current stage TODO: `documentation/roadmap/implementation-roadmap.md` names them. **The roadmap is being redrafted for the book.** Until the human approves the new one, `/day` plans no tasks and asks the human instead.
-- Book outline: `book/outline.md` (once it exists)
+- Roadmap: `documentation/roadmap/implementation-roadmap.md`
+- Current stage: `documentation/stages/stage-00-ground.md`, TODO `documentation/stages/stage-00-todo.md`
+- Book outline: `book/outline.md`
 - Proposals, open questions: `documentation/backlog.md`, `documentation/questions.md`
 
 Do not introduce techniques or dependencies from a later stage unless the human asks or the current task requires it.

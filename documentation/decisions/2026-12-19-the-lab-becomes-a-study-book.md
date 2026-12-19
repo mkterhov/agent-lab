@@ -1,7 +1,7 @@
 # The lab becomes a study book about AI-assisted software engineering
 
 - **Date:** 2026-12-19
-- **Status:** proposed. The direction and the cleanup are the human's, approved in session. Each change to a protected file waits for their approval (see `documentation/backlog.md`).
+- **Status:** accepted (2026-12-19). The human approved the direction, the cleanup, the four protected-file proposals, and the roadmap, Stage 0 and outline in session.
 - **Source:** the human's note [What I want from the lab](../../journal/2026-12-19-what-i-want-from-the-lab.md), from a session on 2026-12-19.
 
 ## Context
@@ -65,5 +65,5 @@ Role separation, protected files, approval before merge, the evidence and freshn
 
 - **Cleanup (approved, done on this branch):** remove the radar code and tests, the radar-era posts and the radar concept note; the `radar` command and `make run`.
 - **Protected files (proposals in the backlog):** `AGENTS.md`, the `day`, `note` and `concept` skills, a new `ask` skill, the Planner, Reporter and Scout agents.
-- **Roadmap:** a new roadmap and first-stage TODO for Pieces I and II replace the radar stages, drafted once the proposals are approved.
+- **Roadmap:** `documentation/roadmap/implementation-roadmap.md`, Stage 0 in `documentation/stages/`, and `book/outline.md`, approved 2026-12-19.
 - **Build tasks for the first sessions:** book pages and callouts in the site builder, then the practice project with its first exercises.

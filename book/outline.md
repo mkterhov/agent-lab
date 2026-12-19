@@ -1,6 +1,6 @@
 # Outline
 
-**Draft (2026-12-19), waiting for the human's approval.** The Planner picks the next unwritten section from here. A `/ask` question can add a section anywhere. Each entry is a section's question; its status is `planned` until a session writes it. Stage numbers refer to `documentation/roadmap/implementation-roadmap.md`.
+Approved by the human (2026-12-19). The Planner picks the next unwritten section from here. A `/ask` question can add a section anywhere. Each entry is a section's question; its status is `planned` until a session writes it. Stage numbers refer to `documentation/roadmap/implementation-roadmap.md`.
 
 ## Front matter (Stage 0)
 

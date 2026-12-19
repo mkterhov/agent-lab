@@ -1,6 +1,6 @@
 # Stage 0 TODO
 
-**Status: draft (2026-12-19), waiting for the human's approval.**
+**Status:** current, approved by the human (2026-12-19).
 
 Check an item only after its behavior was verified, and add the evidence (test name, command, result) under the section. The Planner picks the next tasks from here. Done before this stage (in git history): the site builder with safe rendering of untrusted content, `make check`, and `lab_harness.calls` with every stop reason handled.
 
