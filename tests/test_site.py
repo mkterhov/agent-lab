@@ -335,6 +335,8 @@ def test_book_section_with_unknown_author_names_file_and_field(book: Path) -> No
         ("order: 3", "order: true", "order"),
         ("revised: [2026-12-19]", "revised: 2026-12-19", "revised"),
         ("as_of: 2026-12-19", "as_of: soon", "as_of"),
+        ('title: "Bad"', "title:", "title"),
+        ('question: "What is Bad?"', 'question: ""', "question"),
     ],
 )
 def test_book_section_with_a_bad_value_names_file_and_field(

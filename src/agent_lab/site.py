@@ -264,6 +264,13 @@ def _section_int(value: Any, field: str, source: Path) -> int:
     return value
 
 
+def _section_text(value: Any, field: str, source: Path) -> str:
+    # An empty YAML value loads as None, and str(None) would put "None" on the page.
+    if not isinstance(value, str) or not value.strip():
+        raise SiteError(f"{source}: {field!r} must be non-empty text, got {value!r}")
+    return value
+
+
 def _section_date(value: Any, field: str, source: Path) -> dt.date:
     try:
         return _as_date(value, source)
@@ -282,11 +289,11 @@ def load_section(path: Path, config: SiteConfig) -> Section:
         raise SiteError(f"{path}: 'revised' must be a non-empty list of dates")
     return Section(
         slug=path.stem,
-        title=str(meta["title"]),
+        title=_section_text(meta["title"], "title", path),
         piece=_section_int(meta["piece"], "piece", path),
         chapter=_section_int(meta["chapter"], "chapter", path),
         order=_section_int(meta["order"], "order", path),
-        question=str(meta["question"]),
+        question=_section_text(meta["question"], "question", path),
         as_of=_section_date(meta["as_of"], "as_of", path),
         revised=tuple(_section_date(day, "revised", path) for day in revised),
         authors=_author_list(meta["authors"], config, path),
