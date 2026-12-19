@@ -40,25 +40,25 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** the human's note (drafted by the orchestrator)
 - **What:** Rewrite "Project purpose" (the goal; the three products become the book, the practice project, and the harness with its dev agents). Under "Journal conventions", add book sections as living study notes with a logged revision history, the section pattern (question point, explanation, callouts, homework, evidence), and one section per session. Under "Who does what", the human does Piece I exercises with Claude Code. Every session ends with one process observation. Remove the radar throughout. This also shrinks the file, which every session loads into context.
 - **Why and evidence:** See the direction entry above. `AGENTS.md` (about 10 KB) is loaded at the start of every session and still describes the radar, so until it changes every session starts with the wrong goal in context.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-19); applied on `day/2026-12-19-book`, merge pending their approval.
 
 ### 2026-12-19: `/day` writes one section per session
 - **Proposed by:** the human's note (drafted by the orchestrator)
 - **What:** `.claude/skills/day/SKILL.md`: the Planner picks the next section (open `/ask` questions first, then the book outline, then the stage TODO) and at most 3 tasks that build it. For a Piece I section the session starts by handing the human an exercise and then studies what happened. The Reporter writes or extends that section and a short changelog entry. Step 7 shows the section. The session ends with one process observation and any proposal.
 - **Why and evidence:** See the direction entry above.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-19); applied on disk the same day (`.claude/` is untracked, so these edits are on no branch).
 
 ### 2026-12-19: Planner, Reporter and Scout roles for the book
 - **Proposed by:** the human's note (drafted by the orchestrator)
 - **What:** `.claude/agents/planner.md`: read open `/ask` questions and the book outline before the stage TODO, and name the target section. `.claude/agents/reporter.md`: becomes the book's author. It writes sections in the section pattern, carrying over the walkthrough, plain-explanation and big-picture rules, and writes the changelog entry; the radar pipeline map is dropped. `.claude/agents/scout.md`: drop the radar framing; it reads `sources.yaml` at update passes to keep sections current.
 - **Why and evidence:** See the direction entry above.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-19); applied on disk the same day (`.claude/` is untracked, so these edits are on no branch).
 
 ### 2026-12-19: New `/ask` skill; `/note` can attach to a section; `/concept` writes into the book
 - **Proposed by:** the human's note (drafted by the orchestrator)
 - **What:** New `.claude/skills/ask/SKILL.md`: records the human's question in `documentation/questions.md` (open or answered, plus the section that answers it). The next session answers it as a subsection or as a *Question* callout. `.claude/skills/note/SKILL.md`: offer to attach the note to a book section as a *Your note* callout, in the human's words, as well as publishing it as a post. `.claude/skills/concept/SKILL.md`: drop the radar example.
 - **Why and evidence:** The human: "ask is good, and note to have it added as one of those colored bubbles in books".
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-19); applied on disk the same day (`.claude/` is untracked, so these edits are on no branch).
 
 ## Task log
 
