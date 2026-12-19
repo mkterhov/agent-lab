@@ -1,7 +1,7 @@
 COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm app
 
-.PHONY: init build lock sync shell run test lint format typecheck check site serve
+.PHONY: init build lock sync shell test lint format typecheck check site serve
 
 init:
 	@test -f .env || cp .env.example .env
@@ -21,9 +21,6 @@ sync:
 
 shell:
 	$(RUN) bash
-
-run:
-	$(RUN) uv run radar $(ARGS)
 
 test:
 	$(RUN) uv run pytest $(ARGS)

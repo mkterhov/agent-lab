@@ -2,7 +2,9 @@
 
 A never-ending study of AI engineering, written half by a human and half by agents.
 
-Each day, a Claude Code session runs `/day`. Subagents choose a few small tasks from the current roadmap stage, build them, check them and write about it. The lab works fundamentals first: once a stage's TODO is done, an update pass reads what changed in the field on that stage's topics and updates what was built. The human approves the merge and adds their own notes. Everything is published as a journal website. Over the stages, the lab builds a reusable agent harness (`packages/harness`), which you can use in other projects, and a radar agent on top of it that takes over the research. Evals measure whether the radar does the job as well.
+> **Changing direction (2026-12-19):** the lab is becoming a study book about using Claude Code expertly and building your own dev agents, practiced on an exercise project. The radar is retired. See `documentation/decisions/2026-12-19-the-lab-becomes-a-study-book.md`. Parts of this README still describe the old setup; `AGENTS.md` is current.
+
+Each day, a Claude Code session runs `/day`. Subagents choose a few small tasks from the current roadmap stage, build them, check them and write about it. The lab works fundamentals first: once a stage's TODO is done, an update pass reads what changed in the field on that stage's topics and updates what was built. The human approves the merge and adds their own notes. Everything is published as a journal website. Over the stages, the lab builds a reusable agent harness (`packages/harness`), which you can use in other projects,.
 
 ## A day in the lab
 
@@ -46,4 +48,4 @@ make serve              # preview the site at http://localhost:8000
 | `documentation/roadmap/`, `documentation/stages/` | Stages, acceptance criteria and the current TODO |
 | `evals/`, `experiments/` | Evaluation data and experiment records |
 | `packages/harness/` | `lab-harness`: the reusable agent fundamentals, installable in other projects |
-| `src/agent_lab/` | The radar and the site builder |
+| `src/agent_lab/` | The site builder |

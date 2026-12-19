@@ -1,4 +1,4 @@
-# Where the radar looks. `/brief` updates `last_ok` and `last_error`.
+# Where the Scout looks at a stage's update pass. `/brief` updates `last_ok` and `last_error`.
 # URLs are unverified until a briefing fetches them successfully.
 # kinds: blog, docs, changelog, papers, video, forum, newsletter
 # Prefer primary sources. Aggregators (forum, newsletter) find items; cite the original.
