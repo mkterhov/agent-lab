@@ -31,3 +31,12 @@ def test_package_imports() -> None:
     import lab_harness
 
     assert lab_harness.__version__
+
+
+def test_version_matches_pyproject() -> None:
+    import tomllib
+
+    import lab_harness
+
+    pyproject = tomllib.loads((SRC.parents[1] / "pyproject.toml").read_text())
+    assert lab_harness.__version__ == pyproject["project"]["version"]

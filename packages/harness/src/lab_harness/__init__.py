@@ -3,4 +3,4 @@
 Nothing here may import from `agent_lab` (the radar and the site). See README.md.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
