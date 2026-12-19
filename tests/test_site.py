@@ -456,6 +456,12 @@ def test_book_index_keeps_entries_before_the_first_heading(lab: Path) -> None:
     assert "not written yet" in page
 
 
+def test_book_index_rejects_a_section_named_index(outlined: Path) -> None:
+    (outlined / "book" / "index.md").write_text(section("Index", 0, 0, 2))
+    with pytest.raises(SiteError, match=r"index\.md"):
+        build(outlined, outlined / "site", TODAY, env={})
+
+
 def test_book_index_is_linked_from_the_site_navigation(outlined: Path) -> None:
     build(outlined, outlined / "site", TODAY, env={})
     for page in ("index.html", "book/index.html", "book/loop.html"):

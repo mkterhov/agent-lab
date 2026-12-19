@@ -343,6 +343,8 @@ def _section_date(value: Any, field: str, source: Path) -> dt.date:
 
 def load_section(path: Path, config: SiteConfig) -> Section:
     """Load one book section. Every field is required, so a bad section fails the build."""
+    if path.stem == "index":
+        raise SiteError(f"{path}: a section can't be named index.md (the book index uses it)")
     meta, body = _split_front_matter(path.read_text(), path)
     for field in SECTION_FIELDS:
         if field not in meta:
