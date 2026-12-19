@@ -2,13 +2,13 @@
 
 A never-ending study of AI engineering, written half by a human and half by agents.
 
-Each day, a Claude Code session runs `/day`. Subagents read what changed in the field, choose a few small tasks, build them, check them and write about it. The human approves the merge and adds their own notes. Everything is published as a journal website. Over the stages, the lab builds a reusable agent harness (`packages/harness`), which you can use in other projects, and a radar agent on top of it that takes over the research. Evals measure whether the radar does the job as well.
+Each day, a Claude Code session runs `/day`. Subagents choose a few small tasks from the current roadmap stage, build them, check them and write about it. The lab works fundamentals first: once a stage's TODO is done, an update pass reads what changed in the field on that stage's topics and updates what was built. The human approves the merge and adds their own notes. Everything is published as a journal website. Over the stages, the lab builds a reusable agent harness (`packages/harness`), which you can use in other projects, and a radar agent on top of it that takes over the research. Evals measure whether the radar does the job as well.
 
 ## A day in the lab
 
 1. Start a Claude Code session in this folder and type `/day`.
-2. **Scout** writes today's briefing post from the sources in `sources.yaml`.
-3. **Planner** picks at most 3 tasks from the briefing, your notes and the stage TODO.
+2. **Planner** picks at most 3 tasks from your notes and the stage TODO.
+3. Only on a stage's update pass: **Scout** first writes a briefing on what changed on that stage's topics, and the Planner's tasks update what the stage built.
 4. **Builder** implements each task on the `day/YYYY-MM-DD` branch. **Evaluator** checks each one.
 5. **Reporter** writes the build-log post: what was built, why, and what to learn from it.
 6. The site is rebuilt. You read the posts and the diff, then approve or reject the merge.
