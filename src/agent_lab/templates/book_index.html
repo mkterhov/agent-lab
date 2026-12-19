@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Book · {{ site.title }}{% endblock %}
+{% block main %}
+<section class="intro">
+  <h1>Book</h1>
+  <p class="tagline">The outline. Each entry is a section's question; the linked ones are written.</p>
+</section>
+{% for heading in outline %}
+{% if heading.level %}
+<h{{ heading.level }}>{{ heading.text }}</h{{ heading.level }}>
+{% endif %}
+{% if heading.entries %}
+<ul class="outline">
+{% for entry in heading.entries %}
+  {% if entry.section %}
+  <li class="written"><a href="{{ base }}book/{{ entry.section.slug }}.html">{{ entry.question }}</a></li>
+  {% else %}
+  <li class="unwritten">{{ entry.question }} <span class="badge">not written yet</span></li>
+  {% endif %}
+{% endfor %}
+</ul>
+{% endif %}
+{% else %}
+<p class="empty">No outline yet.</p>
+{% endfor %}
+{% endblock %}

@@ -1,9 +1,11 @@
 """The journal site: content validation, rendering safety, and the real repo's journal."""
 
 import datetime as dt
+import re
 from pathlib import Path
 from xml.etree import ElementTree
 
+import markdown
 import pytest
 
 from agent_lab.site import SiteError, build, render_markdown
@@ -234,3 +236,316 @@ def test_post_with_invalid_date_fails(lab: Path, date: str) -> None:
     (lab / "journal" / "2026-12-19-bad.md").write_text(post("Bad", date))
     with pytest.raises(SiteError, match="invalid date"):
         build(lab, lab / "site", TODAY, env={})
+
+
+# --- Book sections ---------------------------------------------------------------------
+
+
+def section(
+    title: str, piece: int, chapter: int, order: int, authors: str = "[scout]", body: str = ""
+) -> str:
+    front = (
+        f'title: "{title}"\npiece: {piece}\nchapter: {chapter}\norder: {order}\n'
+        f'question: "What is {title}?"\nas_of: 2026-12-19\nrevised: [2026-12-19]\n'
+        f"authors: {authors}\n"
+    )
+    return f"---\n{front}---\n\n{body or f'Body of {title}.'}\n"
+
+
+@pytest.fixture
+def book(lab: Path) -> Path:
+    """Three sections written out of order, plus the files that are not sections."""
+    directory = lab / "book"
+    directory.mkdir()
+    (directory / "loop.md").write_text(section("The loop", 1, 1, 1))
+    (directory / "reading.md").write_text(section("Reading", 0, 0, 1))
+    (directory / "context.md").write_text(section("Context", 1, 1, 2))
+    (directory / "outline.md").write_text("# Outline\n\n- How do I read this book? · planned\n")
+    (directory / "glossary.md").write_text("# Glossary\n")
+    (directory / "README.md").write_text("# Book\n")
+    return lab
+
+
+def _nav_link(page: str, rel: str) -> str | None:
+    """The href of the previous or next link in the section's nav, or None if absent."""
+    nav = _between(page, '<nav class="section-nav">', "</nav>")
+    marker = f'rel="{rel}" href="'
+    if marker not in nav:
+        return None
+    return _between(nav, marker, '"')
+
+
+def test_book_sections_render_in_outline_order_with_previous_and_next(book: Path) -> None:
+    out = book / "site"
+    build(book, out, TODAY, env={})
+
+    slugs = ("reading", "loop", "context")
+    pages = {slug: (out / "book" / f"{slug}.html").read_text() for slug in slugs}
+    assert _nav_link(pages["reading"], "prev") is None, "first section has no previous"
+    assert _nav_link(pages["reading"], "next") == "/book/loop.html"
+    assert _nav_link(pages["loop"], "prev") == "/book/reading.html"
+    assert _nav_link(pages["loop"], "next") == "/book/context.html"
+    assert _nav_link(pages["context"], "prev") == "/book/loop.html"
+    assert _nav_link(pages["context"], "next") is None, "last section has no next"
+    assert "What is The loop?" in pages["loop"]
+    assert "Body of The loop." in pages["loop"]
+
+
+def test_book_skips_outline_glossary_and_readme(book: Path) -> None:
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    assert sorted(p.name for p in (out / "book").iterdir()) == [
+        "context.html",
+        "index.html",
+        "loop.html",
+        "reading.html",
+    ]
+
+
+def test_book_with_only_an_outline_builds(lab: Path) -> None:
+    (lab / "book").mkdir()
+    (lab / "book" / "outline.md").write_text("# Outline\n")
+    build(lab, lab / "site", TODAY, env={})
+
+
+def test_book_section_without_front_matter_names_the_file(book: Path) -> None:
+    (book / "book" / "bare.md").write_text("# Just markdown\n")
+    with pytest.raises(SiteError, match=r"bare\.md: missing front matter"):
+        build(book, book / "site", TODAY, env={})
+
+
+@pytest.mark.parametrize(
+    "field", ["title", "piece", "chapter", "order", "question", "as_of", "revised", "authors"]
+)
+def test_book_section_missing_a_required_field_names_file_and_field(book: Path, field: str) -> None:
+    text = section("Bad", 1, 1, 3)
+    text = "".join(line for line in text.splitlines(True) if not line.startswith(f"{field}:"))
+    (book / "book" / "bad.md").write_text(text)
+    with pytest.raises(SiteError, match=rf"bad\.md: missing '{field}'"):
+        build(book, book / "site", TODAY, env={})
+
+
+def test_book_section_with_unknown_author_names_file_and_field(book: Path) -> None:
+    (book / "book" / "bad.md").write_text(section("Bad", 1, 1, 3, authors="[stranger]"))
+    with pytest.raises(SiteError, match=r"bad\.md: unknown authors \['stranger'\] in 'authors'"):
+        build(book, book / "site", TODAY, env={})
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "field"),
+    [
+        ("piece: 1", "piece: one", "piece"),
+        ("order: 3", "order: true", "order"),
+        ("revised: [2026-12-19]", "revised: 2026-12-19", "revised"),
+        ("as_of: 2026-12-19", "as_of: soon", "as_of"),
+        ('title: "Bad"', "title:", "title"),
+        ('question: "What is Bad?"', 'question: ""', "question"),
+    ],
+)
+def test_book_section_with_a_bad_value_names_file_and_field(
+    book: Path, old: str, new: str, field: str
+) -> None:
+    (book / "book" / "bad.md").write_text(section("Bad", 1, 1, 3).replace(old, new))
+    with pytest.raises(SiteError, match=rf"bad\.md: .*'{field}'"):
+        build(book, book / "site", TODAY, env={})
+
+
+def test_book_section_body_is_escaped(book: Path) -> None:
+    (book / "book" / "evil.md").write_text(section("Evil", 1, 2, 1, body=SCRIPT))
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    page = (out / "book" / "evil.html").read_text()
+    assert "<script" not in page
+    assert "&lt;script&gt;" in page
+
+
+# --- Book index ------------------------------------------------------------------------
+
+OUTLINE = """\
+# Outline
+
+An intro paragraph the index does not show.
+
+## Front matter (Stage 0)
+
+- How do I read this book? · planned
+- What is The loop? · planned
+
+## Piece I: Using it
+
+### 1. How it works (Stage 1)
+- What does the model see? · planned
+- Is <script>alert("x")</script> escaped? · planned
+
+## Piece III: Later
+
+Not outlined yet.
+"""
+
+
+@pytest.fixture
+def outlined(lab: Path) -> Path:
+    """An outline with four entries, and one section whose question matches the second."""
+    directory = lab / "book"
+    directory.mkdir()
+    (directory / "outline.md").write_text(OUTLINE)
+    (directory / "loop.md").write_text(section("The loop", 0, 0, 1))
+    return lab
+
+
+def _book_index(lab: Path) -> str:
+    out = lab / "site"
+    build(lab, out, TODAY, env={})
+    page = (out / "book" / "index.html").read_text()
+    return _between(page, "<main>", "</main>")
+
+
+def test_book_index_lists_every_heading_and_entry_in_order(outlined: Path) -> None:
+    page = _book_index(outlined)
+    expected = [
+        "Front matter (Stage 0)",
+        "How do I read this book?",
+        "What is The loop?",
+        "Piece I: Using it",
+        "1. How it works (Stage 1)",
+        "What does the model see?",
+        "Is &lt;script&gt;",
+        "Piece III: Later",
+    ]
+    positions = [page.index(text) for text in expected]
+    assert positions == sorted(positions)
+    assert "· planned" not in page, "the planned suffix is replaced by the written status"
+    assert "An intro paragraph" not in page
+    assert "<h2>Piece I: Using it</h2>" in page
+    assert "<h3>1. How it works (Stage 1)</h3>" in page
+
+
+def test_book_index_links_the_written_entry_to_its_page(outlined: Path) -> None:
+    page = _book_index(outlined)
+    assert '<a href="/book/loop.html">What is The loop?</a>' in page
+    assert page.count('href="/book/') == 1, "only the written entry links"
+
+
+def test_book_index_marks_the_other_entries_as_not_written_yet(outlined: Path) -> None:
+    page = _book_index(outlined)
+    entries = re.findall(r"<li[^>]*>(.*?)</li>", page, re.DOTALL)
+    assert len(entries) == 4
+    unwritten = [entry for entry in entries if "loop.html" not in entry]
+    assert len(unwritten) == 3
+    assert all("not written yet" in entry for entry in unwritten)
+    written = next(entry for entry in entries if "loop.html" in entry)
+    assert "not written yet" not in written
+
+
+def test_book_index_escapes_html_in_outline_text(outlined: Path) -> None:
+    page = _book_index(outlined)
+    assert "<script" not in page
+    assert "Is &lt;script&gt;alert(&#34;x&#34;)&lt;/script&gt; escaped?" in page
+
+
+def test_book_index_without_an_outline_still_builds(lab: Path) -> None:
+    page = _book_index(lab)
+    assert "No outline yet." in page
+
+
+def test_book_index_keeps_entries_before_the_first_heading(lab: Path) -> None:
+    (lab / "book").mkdir()
+    (lab / "book" / "outline.md").write_text("# Outline\n\n- An early question? · planned\n")
+    page = _book_index(lab)
+    assert "An early question?" in page
+    assert "not written yet" in page
+
+
+def test_book_index_rejects_a_section_named_index(outlined: Path) -> None:
+    (outlined / "book" / "index.md").write_text(section("Index", 0, 0, 2))
+    with pytest.raises(SiteError, match=r"index\.md"):
+        build(outlined, outlined / "site", TODAY, env={})
+
+
+def test_book_index_is_linked_from_the_site_navigation(outlined: Path) -> None:
+    build(outlined, outlined / "site", TODAY, env={})
+    for page in ("index.html", "book/index.html", "book/loop.html"):
+        nav = _between((outlined / "site" / page).read_text(), "<nav>", "</nav>")
+        assert 'href="/book/"' in nav, page
+
+
+def test_book_index_of_the_real_repo_builds(tmp_path: Path) -> None:
+    build(ROOT, tmp_path / "site", TODAY, env={})
+    page = (tmp_path / "site" / "book" / "index.html").read_text()
+    assert "Piece I: Using Claude Code expertly" in page
+    assert "How do I read this book?" in page
+
+
+# --- Callouts --------------------------------------------------------------------------
+
+CALLOUT_LABELS = {
+    "note": "Note",
+    "watch-out": "Watch out",
+    "inside-claude-code": "Inside Claude Code",
+    "question": "Question",
+    "your-note": "Your note",
+}
+
+
+@pytest.mark.parametrize(("kind", "label"), CALLOUT_LABELS.items())
+def test_callout_renders_with_class_and_label(kind: str, label: str) -> None:
+    html = render_markdown(f"> [!{kind}]\n> The body text.\n")
+    assert f'class="callout callout-{kind}"' in html
+    assert f'<p class="callout-label">{label}</p>' in html
+    assert "The body text." in html
+    assert "[!" not in html
+
+
+def test_callout_marker_on_its_own_paragraph_leaves_no_empty_paragraph() -> None:
+    html = render_markdown("> [!note]\n>\n> Second paragraph.\n")
+    assert 'class="callout callout-note"' in html
+    assert "<p></p>" not in html
+    assert "Second paragraph." in html
+    assert "[!" not in html
+
+
+def test_callout_marker_with_text_on_the_same_line() -> None:
+    html = render_markdown("> [!watch-out] Mind the gap.\n")
+    assert 'class="callout callout-watch-out"' in html
+    assert "<p>Mind the gap.</p>" in html
+
+
+def test_callout_ordinary_blockquote_is_unchanged() -> None:
+    text = "> Just a quote.\n> Over two lines.\n"
+    plain = markdown.markdown(text, output_format="html")
+    html = render_markdown(text)
+    assert html == plain
+    assert "callout" not in html
+
+
+def test_callout_unknown_kind_renders_as_plain_blockquote() -> None:
+    html = render_markdown("> [!danger]\n> Not one of the five.\n")
+    assert "callout" not in html
+    assert "<blockquote>" in html
+    assert "[!danger]" in html
+
+
+def test_callout_content_is_escaped() -> None:
+    html = render_markdown('> [!note]\n> Hello <script>alert("x")</script>\n')
+    assert 'class="callout callout-note"' in html
+    assert "<script" not in html
+    assert "&lt;script&gt;" in html
+
+
+def test_callout_unsafe_link_is_stripped() -> None:
+    html = render_markdown("> [!question]\n> [click](javascript:alert(1))\n")
+    assert 'class="callout callout-question"' in html
+    assert "href" not in html
+    assert "click" in html
+
+
+def test_callout_kinds_each_have_their_own_style() -> None:
+    css = (Path(__file__).parents[1] / "src" / "agent_lab" / "static" / "style.css").read_text()
+    colors = set()
+    for kind in CALLOUT_LABELS:
+        rule = re.search(rf"\.callout-{kind} \{{([^}}]*)\}}", css)
+        assert rule is not None, kind
+        color = re.search(r"--callout:\s*([^;]+);", rule.group(1))
+        assert color is not None, kind
+        colors.add(color.group(1).strip())
+    assert len(colors) == len(CALLOUT_LABELS)
