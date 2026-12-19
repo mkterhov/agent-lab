@@ -47,6 +47,11 @@ CALLOUT_LABELS = {
     "your-note": "Your note",
 }
 _CALLOUT_MARKER = re.compile(r"\A\[!([a-z-]+)\][ \t]*\n?")
+# In book/outline.md: `## ` is a piece (or front matter, appendices), `### ` a chapter,
+# `- ` an entry. An entry is a section's question, with " · planned" until it is written.
+_OUTLINE_HEADING = re.compile(r"^(##|###) (.+)$")
+_OUTLINE_ENTRY = re.compile(r"^- (.+)$")
+_PLANNED = re.compile(r"\s*·\s*planned\s*$")
 
 
 class SiteError(ValueError):
@@ -101,6 +106,26 @@ class Section:
     def position(self) -> tuple[int, int, int]:
         """Where the section sits in the outline; the book is read in this order."""
         return (self.piece, self.chapter, self.order)
+
+
+@dataclass(frozen=True)
+class OutlineEntry:
+    """One outline entry: a section's question, and the section once it is written."""
+
+    question: str
+    section: Section | None
+
+
+@dataclass(frozen=True)
+class OutlineHeading:
+    """A piece (level 2) or chapter (level 3) heading, with the entries listed under it.
+
+    Level 0 is the untitled group of entries that come before the first heading.
+    """
+
+    level: int
+    text: str
+    entries: tuple[OutlineEntry, ...]
 
 
 @dataclass(frozen=True)
@@ -351,6 +376,35 @@ def load_sections(directory: Path, config: SiteConfig) -> list[Section]:
     return sorted(sections, key=lambda section: (section.position, section.slug))
 
 
+def load_outline(path: Path, sections: list[Section]) -> list[OutlineHeading]:
+    """Parse the book outline and match each entry to the section that answers it.
+
+    A section is written when its `question` equals the entry's text without the
+    " · planned" suffix. Lines that are not headings or entries (the title, intro
+    paragraphs) are not part of the outline's structure and are skipped.
+    """
+    if not path.is_file():
+        return []
+    by_question = {section.question: section for section in sections}
+    headings: list[OutlineHeading] = []
+    # Entries before the first heading go into an untitled group (level 0) and are kept.
+    level, text = 0, ""
+    entries: list[OutlineEntry] = []
+    for line in path.read_text().splitlines():
+        heading = _OUTLINE_HEADING.match(line)
+        entry = _OUTLINE_ENTRY.match(line)
+        if heading is not None:
+            if level or entries:
+                headings.append(OutlineHeading(level, text, tuple(entries)))
+            level, text, entries = len(heading.group(1)), heading.group(2).strip(), []
+        elif entry is not None:
+            question = _PLANNED.sub("", entry.group(1)).strip()
+            entries.append(OutlineEntry(question, by_question.get(question)))
+    if level or entries:
+        headings.append(OutlineHeading(level, text, tuple(entries)))
+    return headings
+
+
 def load_note(path: Path) -> Note:
     text = path.read_text()
     lines = text.splitlines()
@@ -423,6 +477,7 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
     practices = load_notes(root / "documentation" / "practices")
     concepts = load_notes(root / "documentation" / "concepts")
     book = load_sections(root / "book", config)
+    outline = load_outline(root / "book" / "outline.md", book)
     stats = compute_stats(posts)
 
     templates = _environment()
@@ -474,6 +529,10 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
                 next=book[i + 1] if i + 1 < len(book) else None,
             ),
         )
+    _write(
+        out / "book" / "index.html",
+        templates.get_template("book_index.html").render(**common, outline=outline),
+    )
     _write(out / "feed.xml", templates.get_template("feed.xml").render(**common, posts=posts))
     style = resources.files("agent_lab").joinpath("static/style.css").read_text()
     _write(out / "style.css", style)

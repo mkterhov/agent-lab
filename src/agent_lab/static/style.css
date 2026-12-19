@@ -96,6 +96,9 @@ h1 { font-size: 2rem; margin: 0.25rem 0 0.5rem; }
 .legend { display: flex; gap: 0.4rem; }
 .section .question { font-size: 1.1rem; font-style: italic; color: var(--muted); margin: 0.2rem 0 0.6rem; }
 .section-nav { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1rem; }
+.outline { list-style: none; padding-left: 0; }
+.outline li { margin: 0.35rem 0; }
+.outline .unwritten { color: var(--muted); }
 .section-nav .next { margin-left: auto; text-align: right; }
 .prose blockquote.callout {
   color: var(--fg); background: var(--card); border: 1px solid var(--line);

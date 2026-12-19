@@ -296,6 +296,7 @@ def test_book_skips_outline_glossary_and_readme(book: Path) -> None:
     build(book, out, TODAY, env={})
     assert sorted(p.name for p in (out / "book").iterdir()) == [
         "context.html",
+        "index.html",
         "loop.html",
         "reading.html",
     ]
@@ -356,6 +357,117 @@ def test_book_section_body_is_escaped(book: Path) -> None:
     page = (out / "book" / "evil.html").read_text()
     assert "<script" not in page
     assert "&lt;script&gt;" in page
+
+
+# --- Book index ------------------------------------------------------------------------
+
+OUTLINE = """\
+# Outline
+
+An intro paragraph the index does not show.
+
+## Front matter (Stage 0)
+
+- How do I read this book? · planned
+- What is The loop? · planned
+
+## Piece I: Using it
+
+### 1. How it works (Stage 1)
+- What does the model see? · planned
+- Is <script>alert("x")</script> escaped? · planned
+
+## Piece III: Later
+
+Not outlined yet.
+"""
+
+
+@pytest.fixture
+def outlined(lab: Path) -> Path:
+    """An outline with four entries, and one section whose question matches the second."""
+    directory = lab / "book"
+    directory.mkdir()
+    (directory / "outline.md").write_text(OUTLINE)
+    (directory / "loop.md").write_text(section("The loop", 0, 0, 1))
+    return lab
+
+
+def _book_index(lab: Path) -> str:
+    out = lab / "site"
+    build(lab, out, TODAY, env={})
+    page = (out / "book" / "index.html").read_text()
+    return _between(page, "<main>", "</main>")
+
+
+def test_book_index_lists_every_heading_and_entry_in_order(outlined: Path) -> None:
+    page = _book_index(outlined)
+    expected = [
+        "Front matter (Stage 0)",
+        "How do I read this book?",
+        "What is The loop?",
+        "Piece I: Using it",
+        "1. How it works (Stage 1)",
+        "What does the model see?",
+        "Is &lt;script&gt;",
+        "Piece III: Later",
+    ]
+    positions = [page.index(text) for text in expected]
+    assert positions == sorted(positions)
+    assert "· planned" not in page, "the planned suffix is replaced by the written status"
+    assert "An intro paragraph" not in page
+    assert "<h2>Piece I: Using it</h2>" in page
+    assert "<h3>1. How it works (Stage 1)</h3>" in page
+
+
+def test_book_index_links_the_written_entry_to_its_page(outlined: Path) -> None:
+    page = _book_index(outlined)
+    assert '<a href="/book/loop.html">What is The loop?</a>' in page
+    assert page.count('href="/book/') == 1, "only the written entry links"
+
+
+def test_book_index_marks_the_other_entries_as_not_written_yet(outlined: Path) -> None:
+    page = _book_index(outlined)
+    entries = re.findall(r"<li[^>]*>(.*?)</li>", page, re.DOTALL)
+    assert len(entries) == 4
+    unwritten = [entry for entry in entries if "loop.html" not in entry]
+    assert len(unwritten) == 3
+    assert all("not written yet" in entry for entry in unwritten)
+    written = next(entry for entry in entries if "loop.html" in entry)
+    assert "not written yet" not in written
+
+
+def test_book_index_escapes_html_in_outline_text(outlined: Path) -> None:
+    page = _book_index(outlined)
+    assert "<script" not in page
+    assert "Is &lt;script&gt;alert(&#34;x&#34;)&lt;/script&gt; escaped?" in page
+
+
+def test_book_index_without_an_outline_still_builds(lab: Path) -> None:
+    page = _book_index(lab)
+    assert "No outline yet." in page
+
+
+def test_book_index_keeps_entries_before_the_first_heading(lab: Path) -> None:
+    (lab / "book").mkdir()
+    (lab / "book" / "outline.md").write_text("# Outline\n\n- An early question? · planned\n")
+    page = _book_index(lab)
+    assert "An early question?" in page
+    assert "not written yet" in page
+
+
+def test_book_index_is_linked_from_the_site_navigation(outlined: Path) -> None:
+    build(outlined, outlined / "site", TODAY, env={})
+    for page in ("index.html", "book/index.html", "book/loop.html"):
+        nav = _between((outlined / "site" / page).read_text(), "<nav>", "</nav>")
+        assert 'href="/book/"' in nav, page
+
+
+def test_book_index_of_the_real_repo_builds(tmp_path: Path) -> None:
+    build(ROOT, tmp_path / "site", TODAY, env={})
+    page = (tmp_path / "site" / "book" / "index.html").read_text()
+    assert "Piece I: Using Claude Code expertly" in page
+    assert "How do I read this book?" in page
 
 
 # --- Callouts --------------------------------------------------------------------------
