@@ -31,7 +31,7 @@ Do not introduce techniques or dependencies from a later stage unless the human 
 
 | Role | Does | Can't |
 |---|---|---|
-| Scout | reads the web, writes the daily briefing post | run shell commands, edit code |
+| Scout | reads the web at a stage's update pass, writes the briefing post | run shell commands, edit code |
 | Planner | picks at most 3 tasks for the day, with acceptance criteria | read the web, run commands, edit code |
 | Builder | implements one task: code, tests, docs | read the web, edit protected files |
 | Evaluator | runs checks, judges the diff against the criteria | edit anything |
@@ -41,7 +41,9 @@ Tool separation is a security boundary: **the agent that reads the web never tou
 
 ## The daily cycle
 
-`/day` runs: Scout, then Planner, then Builder (once per task), then Evaluator, then Reporter, then a site build. It ends by asking the human to approve the merge. The details live in `.claude/skills/day/SKILL.md`.
+The lab works **fundamentals first**. It builds each roadmap stage from its TODO, in order, without reading the news. When every agent item in a stage's TODO is done, the next `/day` is that stage's **update pass**: the Scout reads what changed on the stage's topics since it started, and the tasks update what the stage built. Mid-stage, news is acted on only when it breaks or deprecates something already built.
+
+A build day runs Planner, then Builder (once per task), then Evaluator, then Reporter, then a site build. An update pass runs the Scout first. Both end by asking the human to approve the merge. The details live in `.claude/skills/day/SKILL.md`.
 
 ## Git and approval
 

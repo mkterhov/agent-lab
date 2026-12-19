@@ -156,7 +156,11 @@ def _split_front_matter(text: str, source: Path) -> tuple[dict[str, Any], str]:
     match = _FRONT_MATTER.match(text)
     if match is None:
         raise SiteError(f"{source}: missing front matter")
-    meta = yaml.safe_load(match.group(1))
+    try:
+        meta = yaml.safe_load(match.group(1))
+    except ValueError as error:
+        # YAML turns `2026-13-45` into a date itself and raises before _as_date can check it.
+        raise SiteError(f"{source}: invalid date or value in front matter ({error})") from error
     if not isinstance(meta, dict):
         raise SiteError(f"{source}: front matter must be a mapping")
     return meta, match.group(2)

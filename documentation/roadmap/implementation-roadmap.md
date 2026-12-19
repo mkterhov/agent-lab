@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Each stage adds one class of complexity and ends with measured evidence. The generic part of each stage goes into the reusable harness (`packages/harness`), and the lab-specific part goes into the radar. Agents build every stage through `/day`. Status changes only when the acceptance criteria are met and the human has merged the evidence.
+Each stage adds one class of complexity and ends with measured evidence. The generic part of each stage goes into the reusable harness (`packages/harness`), and the lab-specific part goes into the radar. Agents build every stage through `/day`, fundamentals first: a stage is built from its TODO without reading the news, then ends with an update pass, where the Scout reads what changed on the stage's topics and the lab updates what it built. Status changes only when the acceptance criteria are met and the human has merged the evidence.
 
 | Stage | Status | Builds | Main concept |
 |---|---|---|---|
