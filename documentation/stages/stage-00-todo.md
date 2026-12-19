@@ -12,12 +12,14 @@ Evidence 2026-12-19: `make init` built the image and wrote `uv.lock`; `make chec
 
 ## Journal and daily cycle
 
-- [ ] Site builder renders posts, practice notes and concept notes, with an RSS feed and author bylines
+- [x] Site builder renders posts, practice notes and concept notes, with an RSS feed and author bylines
 - [ ] Untrusted content is safe on the site: raw HTML escaped, unsafe link schemes removed (tests)
 - [ ] `make check` fails on an invalid post (unknown author or kind, missing front matter)
 - [ ] GitHub Pages workflow publishes the site from `main` (needs the GitHub repo; human task)
 - [ ] First `/day` cycle merged with the human's approval
 - [ ] Three `/day` cycles merged; the Reporter's posts link the evidence for every task
+
+Evidence 2026-12-19 (site builder): `tests/test_site.py::test_builds_index_posts_notes_and_feed` (posts, practice notes, RSS feed), `test_concept_notes_render_and_are_listed` (concept note renders to `concepts/<slug>.html` and is linked from `concepts/index.html`), `test_post_page_shows_each_author_with_their_kind` (each author's display name in the byline with class `author-human` or `author-agent`). The two new tests were seen to fail when the concept section and the byline class were broken on purpose, then pass on the reverted code. `make test ARGS='-k site'`: 15 passed, 5 deselected. `make check`: ruff clean, 23 files formatted, mypy 0 issues in 8 source files, pytest 20 passed.
 
 ## Harness and radar: single call
 

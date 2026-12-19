@@ -140,3 +140,34 @@ def test_real_journal_builds(tmp_path: Path) -> None:
     """Every post in this repo must be valid, so a malformed post fails make check."""
     stats = build(ROOT, tmp_path / "site", TODAY, env={})
     assert stats.posts >= 1
+
+
+def test_concept_notes_render_and_are_listed(lab: Path) -> None:
+    concepts = lab / "documentation" / "concepts"
+    concepts.mkdir()
+    (concepts / "README.md").write_text("# Concepts\n")
+    (concepts / "agent-loop.md").write_text("# The agent loop\n\nCall, run tools, repeat.\n")
+    out = lab / "site"
+    build(lab, out, TODAY, env={})
+
+    page = (out / "concepts" / "agent-loop.html").read_text()
+    assert "The agent loop" in page
+    assert "Call, run tools, repeat." in page
+    assert not (out / "concepts" / "README.html").exists()
+    listing = (out / "concepts" / "index.html").read_text()
+    assert 'href="/concepts/agent-loop.html">The agent loop</a>' in listing
+
+
+def test_post_page_shows_each_author_with_their_kind(lab: Path) -> None:
+    (lab / "journal" / "2026-12-19-pair.md").write_text(
+        post("Written together", "2026-12-19", "note", "[human, scout]")
+    )
+    out = lab / "site"
+    build(lab, out, TODAY, env={})
+
+    page = (out / "posts" / "2026-12-19-pair.html").read_text()
+    byline = page[page.index('<p class="byline">') :]
+    byline = byline[: byline.index("</p>")]
+    assert '<span class="author author-human">Human</span>' in byline
+    assert '<span class="author author-agent">Scout</span>' in byline
+    assert byline.index("Human") < byline.index("Scout"), "front matter order is kept"
