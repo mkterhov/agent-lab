@@ -1,0 +1,16 @@
+title: Agent Lab
+tagline: A never-ending study of AI engineering, written half by a human and half by agents.
+# Root path the site is served under. Local preview uses "/". The GitHub Pages
+# workflow overrides both values from the Pages settings (SITE_BASE_URL, SITE_URL).
+base_url: /
+site_url: http://localhost:8000
+current_stage: "Stage 0: Harness foundation"
+# Protected: changes need the human's approval (AGENTS.md).
+authors:
+  human: {name: Human, kind: human}
+  scout: {name: Scout, kind: agent}
+  planner: {name: Planner, kind: agent}
+  builder: {name: Builder, kind: agent}
+  evaluator: {name: Evaluator, kind: agent}
+  reporter: {name: Reporter, kind: agent}
+  claude: {name: Claude, kind: agent}

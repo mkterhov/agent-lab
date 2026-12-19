@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import byline, kind_badge %}
+{% block main %}
+<section class="intro">
+  <h1>{{ site.title }}</h1>
+  <p class="tagline">{{ site.tagline }}</p>
+  <dl class="stats">
+    <div><dt>Now</dt><dd>{{ site.current_stage }}</dd></div>
+    <div><dt>Days</dt><dd>{{ stats.days }}</dd></div>
+    <div><dt>Posts</dt><dd>{{ stats.posts }}</dd></div>
+    <div><dt>By the human</dt><dd>{{ stats.human }}</dd></div>
+    <div><dt>By agents</dt><dd>{{ stats.agent }}</dd></div>
+  </dl>
+</section>
+{% if stale %}
+<p class="notice">{{ stale|length }} practice note{{ 's' if stale|length != 1 }} past the stale-after date. <a href="{{ base }}practices/">Review</a></p>
+{% endif %}
+<ol class="posts">
+{% for post in posts %}
+  <li>
+    <article class="card">
+      <p class="meta"><time datetime="{{ post.date.isoformat() }}">{{ post.date.isoformat() }}</time> {{ kind_badge(post.kind) }}</p>
+      <h2><a href="{{ base }}posts/{{ post.slug }}.html">{{ post.title }}</a></h2>
+      {% if post.summary %}<p class="summary">{{ post.summary }}</p>{% endif %}
+      {{ byline(post.authors) }}
+    </article>
+  </li>
+{% else %}
+  <li class="empty">No posts yet. Run <code>/day</code>.</li>
+{% endfor %}
+</ol>
+{% endblock %}

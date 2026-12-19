@@ -1,0 +1,358 @@
+"""Static site builder for the journal.
+
+Renders `journal/` posts, practice notes and concept notes into `site/`, with an RSS feed.
+Posts can carry web content (the Scout writes them), so Markdown is rendered with raw HTML
+escaped and unsafe link schemes removed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import os
+import re
+import shutil
+from dataclasses import dataclass
+from email.utils import format_datetime
+from importlib import resources
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+from xml.etree.ElementTree import Element
+
+import markdown
+import yaml
+from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
+from markdown.extensions import Extension
+from markdown.treeprocessors import Treeprocessor
+
+KINDS = frozenset({"briefing", "build-log", "note", "decision", "experiment", "milestone"})
+AUTHOR_KINDS = frozenset({"human", "agent"})
+UNSAFE_SCHEMES = frozenset({"javascript", "data", "vbscript", "file"})
+MARKER = ".agent-lab-site"
+
+_FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.DOTALL)
+_AS_OF = re.compile(r"^- \*\*As of:\*\*\s*(\d{4}-\d{2}-\d{2})", re.MULTILINE)
+_STALE_AFTER = re.compile(r"^- \*\*Stale after:\*\*\s*(\d{4}-\d{2}-\d{2})", re.MULTILINE)
+_CONTROL = re.compile(r"[\x00-\x20]")
+
+
+class SiteError(ValueError):
+    """Raised for invalid site configuration or content."""
+
+
+@dataclass(frozen=True)
+class Author:
+    key: str
+    name: str
+    kind: str
+
+
+@dataclass(frozen=True)
+class SiteConfig:
+    title: str
+    tagline: str
+    base_url: str
+    site_url: str
+    current_stage: str
+    authors: dict[str, Author]
+
+
+@dataclass(frozen=True)
+class Post:
+    slug: str
+    title: str
+    date: dt.date
+    kind: str
+    authors: tuple[Author, ...]
+    summary: str
+    tags: tuple[str, ...]
+    html: str
+
+
+@dataclass(frozen=True)
+class Note:
+    slug: str
+    title: str
+    html: str
+    as_of: dt.date | None
+    stale_after: dt.date | None
+
+    def is_stale(self, today: dt.date) -> bool:
+        return self.stale_after is not None and today > self.stale_after
+
+
+@dataclass(frozen=True)
+class Stats:
+    posts: int
+    days: int
+    human: int
+    agent: int
+
+
+# --- Markdown --------------------------------------------------------------------------
+
+
+def _is_unsafe_url(value: str) -> bool:
+    scheme = urlsplit(_CONTROL.sub("", value)).scheme.lower()
+    return scheme in UNSAFE_SCHEMES
+
+
+class _StripUnsafeLinks(Treeprocessor):
+    def run(self, root: Element) -> None:
+        for element in root.iter():
+            for attribute in ("href", "src"):
+                value = element.get(attribute)
+                if value is not None and _is_unsafe_url(value):
+                    del element.attrib[attribute]
+
+
+class _SafeMarkdown(Extension):
+    def extendMarkdown(self, md: markdown.Markdown) -> None:
+        md.preprocessors.deregister("html_block")
+        md.inlinePatterns.deregister("html")
+        md.treeprocessors.register(_StripUnsafeLinks(md), "strip_unsafe_links", 0)
+
+
+def render_markdown(text: str) -> str:
+    md = markdown.Markdown(
+        extensions=["fenced_code", "tables", "sane_lists", "toc", _SafeMarkdown()],
+        output_format="html",
+    )
+    return md.convert(text)
+
+
+# --- Loading ---------------------------------------------------------------------------
+
+
+def load_config(path: Path, env: dict[str, str] | None = None) -> SiteConfig:
+    env = dict(os.environ) if env is None else env
+    data = yaml.safe_load(path.read_text())
+    if not isinstance(data, dict):
+        raise SiteError(f"{path}: expected a mapping")
+    authors: dict[str, Author] = {}
+    for key, value in (data.get("authors") or {}).items():
+        kind = value.get("kind")
+        if kind not in AUTHOR_KINDS:
+            raise SiteError(f"{path}: author {key!r} has kind {kind!r}, expected human or agent")
+        authors[key] = Author(key=key, name=str(value.get("name", key)), kind=kind)
+    if not authors:
+        raise SiteError(f"{path}: no authors defined")
+    base_url = env.get("SITE_BASE_URL") or str(data.get("base_url", "/"))
+    if not base_url.endswith("/"):
+        base_url += "/"
+    site_url = (env.get("SITE_URL") or str(data.get("site_url", ""))).rstrip("/")
+    return SiteConfig(
+        title=str(data["title"]),
+        tagline=str(data.get("tagline", "")),
+        base_url=base_url,
+        site_url=site_url,
+        current_stage=str(data.get("current_stage", "")),
+        authors=authors,
+    )
+
+
+def _split_front_matter(text: str, source: Path) -> tuple[dict[str, Any], str]:
+    match = _FRONT_MATTER.match(text)
+    if match is None:
+        raise SiteError(f"{source}: missing front matter")
+    meta = yaml.safe_load(match.group(1))
+    if not isinstance(meta, dict):
+        raise SiteError(f"{source}: front matter must be a mapping")
+    return meta, match.group(2)
+
+
+def _as_date(value: Any, source: Path) -> dt.date:
+    if isinstance(value, dt.datetime):
+        return value.date()
+    if isinstance(value, dt.date):
+        return value
+    try:
+        return dt.date.fromisoformat(str(value))
+    except ValueError as error:
+        raise SiteError(f"{source}: invalid date {value!r}") from error
+
+
+def _string_list(value: Any, field: str, source: Path) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise SiteError(f"{source}: {field} must be a list of strings")
+    return tuple(value)
+
+
+def load_post(path: Path, config: SiteConfig) -> Post | None:
+    """Load one post. Returns None for drafts."""
+    meta, body = _split_front_matter(path.read_text(), path)
+    if meta.get("draft") is True:
+        return None
+    for field in ("title", "date", "kind", "authors"):
+        if field not in meta:
+            raise SiteError(f"{path}: missing {field!r}")
+    kind = meta["kind"]
+    if kind not in KINDS:
+        raise SiteError(f"{path}: unknown kind {kind!r}; expected one of {sorted(KINDS)}")
+    author_keys = _string_list(meta["authors"], "authors", path)
+    if not author_keys:
+        raise SiteError(f"{path}: authors is empty")
+    unknown = [key for key in author_keys if key not in config.authors]
+    if unknown:
+        raise SiteError(f"{path}: unknown authors {unknown}; add them to site.yaml")
+    return Post(
+        slug=path.stem,
+        title=str(meta["title"]),
+        date=_as_date(meta["date"], path),
+        kind=kind,
+        authors=tuple(config.authors[key] for key in author_keys),
+        summary=str(meta.get("summary", "")),
+        tags=_string_list(meta.get("tags"), "tags", path),
+        html=render_markdown(body),
+    )
+
+
+def load_posts(directory: Path, config: SiteConfig) -> list[Post]:
+    posts = [
+        post
+        for path in sorted(directory.glob("*.md"))
+        if path.name != "README.md" and (post := load_post(path, config)) is not None
+    ]
+    return sorted(posts, key=lambda post: (post.date, post.slug), reverse=True)
+
+
+def load_note(path: Path) -> Note:
+    text = path.read_text()
+    lines = text.splitlines()
+    heading = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
+    if heading is None:
+        raise SiteError(f"{path}: a note needs a '# ' title heading")
+    title = lines[heading][2:].strip()
+    body = "\n".join(lines[:heading] + lines[heading + 1 :])
+    as_of = _AS_OF.search(text)
+    stale_after = _STALE_AFTER.search(text)
+    return Note(
+        slug=path.stem,
+        title=title,
+        html=render_markdown(body),
+        as_of=dt.date.fromisoformat(as_of.group(1)) if as_of else None,
+        stale_after=dt.date.fromisoformat(stale_after.group(1)) if stale_after else None,
+    )
+
+
+def load_notes(directory: Path) -> list[Note]:
+    if not directory.is_dir():
+        return []
+    notes = [load_note(path) for path in directory.glob("*.md") if path.name != "README.md"]
+    return sorted(notes, key=lambda note: note.title.lower())
+
+
+def compute_stats(posts: list[Post]) -> Stats:
+    return Stats(
+        posts=len(posts),
+        days=len({post.date for post in posts}),
+        human=sum(any(a.kind == "human" for a in post.authors) for post in posts),
+        agent=sum(any(a.kind == "agent" for a in post.authors) for post in posts),
+    )
+
+
+# --- Rendering -------------------------------------------------------------------------
+
+
+def _environment() -> Environment:
+    env = Environment(
+        loader=PackageLoader("agent_lab", "templates"),
+        autoescape=select_autoescape(["html", "xml"]),
+        undefined=StrictUndefined,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    env.filters["rfc822"] = lambda day: format_datetime(
+        dt.datetime.combine(day, dt.time(), tzinfo=dt.UTC)
+    )
+    return env
+
+
+def _write(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content)
+
+
+def _prepare_output(out: Path) -> None:
+    if out.exists():
+        if not (out / MARKER).exists():
+            raise SiteError(f"{out} exists but was not created by this builder; not deleting it")
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    (out / MARKER).write_text("Generated by agent_lab.site. Safe to delete.\n")
+
+
+def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = None) -> Stats:
+    config = load_config(root / "site.yaml", env)
+    posts = load_posts(root / "journal", config)
+    practices = load_notes(root / "documentation" / "practices")
+    concepts = load_notes(root / "documentation" / "concepts")
+    stats = compute_stats(posts)
+
+    templates = _environment()
+    common: dict[str, Any] = {"site": config, "base": config.base_url, "today": today}
+    _prepare_output(out)
+
+    stale = [note for note in practices if note.is_stale(today)]
+    _write(
+        out / "index.html",
+        templates.get_template("index.html").render(
+            **common, posts=posts, stats=stats, stale=stale
+        ),
+    )
+    for post in posts:
+        _write(
+            out / "posts" / f"{post.slug}.html",
+            templates.get_template("post.html").render(**common, post=post),
+        )
+    sections = (
+        (
+            "practices",
+            "Practices",
+            "Dated, evidence-labelled recommendations. They go stale.",
+            practices,
+        ),
+        ("concepts", "Concepts", "Durable mechanisms, explained through this project.", concepts),
+    )
+    for section, heading, intro, notes in sections:
+        _write(
+            out / section / "index.html",
+            templates.get_template("list.html").render(
+                **common, section=section, heading=heading, intro=intro, notes=notes
+            ),
+        )
+        for note in notes:
+            _write(
+                out / section / f"{note.slug}.html",
+                templates.get_template("note.html").render(
+                    **common, section=section, heading=heading, note=note
+                ),
+            )
+    _write(out / "feed.xml", templates.get_template("feed.xml").render(**common, posts=posts))
+    style = resources.files("agent_lab").joinpath("static/style.css").read_text()
+    _write(out / "style.css", style)
+    (out / ".nojekyll").write_text("")
+    return stats
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Build the Agent Lab journal site.")
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--out", type=Path, default=None, help="default: <root>/site")
+    parser.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today())
+    args = parser.parse_args(argv)
+    out = args.out or args.root / "site"
+    try:
+        stats = build(args.root, out, args.today)
+    except SiteError as error:
+        print(f"site: {error}")
+        return 1
+    print(f"site: {stats.posts} post(s) over {stats.days} day(s) -> {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

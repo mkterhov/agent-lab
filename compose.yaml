@@ -1,0 +1,18 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: dev
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - .:/app
+      # Profile from `ant auth login` on the host, so the SDK needs no API key.
+      - ${HOME}/.config/anthropic:/home/app/.config/anthropic

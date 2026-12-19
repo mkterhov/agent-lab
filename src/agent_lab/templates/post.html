@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import byline, kind_badge %}
+{% block title %}{{ post.title }} · {{ site.title }}{% endblock %}
+{% block main %}
+<article class="post">
+  <p class="meta"><time datetime="{{ post.date.isoformat() }}">{{ post.date.isoformat() }}</time> {{ kind_badge(post.kind) }}</p>
+  <h1>{{ post.title }}</h1>
+  {{ byline(post.authors) }}
+  <div class="prose">{{ post.html|safe }}</div>
+  {% if post.tags %}<p class="tags">{% for tag in post.tags %}<span>#{{ tag }}</span>{% endfor %}</p>{% endif %}
+</article>
+{% endblock %}

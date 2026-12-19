@@ -1,0 +1,49 @@
+# Agent Lab
+
+A never-ending study of AI engineering, written half by a human and half by agents.
+
+Each day, a Claude Code session runs `/day`. Subagents read what changed in the field, choose a few small tasks, build them, check them and write about it. The human approves the merge and adds their own notes. Everything is published as a journal website. Over the stages, the lab builds a reusable agent harness (`packages/harness`), which you can use in other projects, and a radar agent on top of it that takes over the research. Evals measure whether the radar does the job as well.
+
+## A day in the lab
+
+1. Start a Claude Code session in this folder and type `/day`.
+2. **Scout** writes today's briefing post from the sources in `sources.yaml`.
+3. **Planner** picks at most 3 tasks from the briefing, your notes and the stage TODO.
+4. **Builder** implements each task on the `day/YYYY-MM-DD` branch. **Evaluator** checks each one.
+5. **Reporter** writes the build-log post: what was built, why, and what to learn from it.
+6. The site is rebuilt. You read the posts and the diff, then approve or reject the merge.
+7. Optionally, write your own reflections with `/note`, or in the "Human notes" section of the build log. Tomorrow's Planner reads them first.
+
+Other commands: `/brief` (briefing only), `/approach <task>` (today's recommended setup for a task), `/concept`, `/experiment`.
+
+## Quick start
+
+```bash
+cp .env.example .env    # set ANTHROPIC_API_KEY, or leave it empty and use `ant auth login` on the host
+make init               # build the dev image and lock dependencies
+make check              # lint, types, tests, and a build of the real journal
+make serve              # preview the site at http://localhost:8000
+```
+
+## Publishing
+
+`.github/workflows/pages.yml` builds and checks the site on every push to `main` and deploys it to GitHub Pages. Merges need your approval, so publishing does too. Setup, once: create the GitHub repository, push `main`, then set **Settings → Pages → Source** to **GitHub Actions**.
+
+## Layout
+
+| Path | What lives there |
+|---|---|
+| `AGENTS.md` | Rules for every agent (single source of truth, protected) |
+| `.claude/agents/` | Subagent roles: scout, planner, builder, evaluator, reporter |
+| `journal/` | Posts, one Markdown file each, published on the site |
+| `site.yaml` | Site title, authors (human and agents), current stage |
+| `sources.yaml` | Where the Scout looks |
+| `knowledge/seen.jsonl` | Items already briefed |
+| `documentation/backlog.md` | Proposals for the human, and the task log |
+| `documentation/practices/` | Dated, evidence-labelled recommendations (published, go stale) |
+| `documentation/concepts/` | Durable mechanisms (published) |
+| `documentation/decisions/` | `/approach` outputs |
+| `documentation/roadmap/`, `documentation/stages/` | Stages, acceptance criteria and the current TODO |
+| `evals/`, `experiments/` | Evaluation data and experiment records |
+| `packages/harness/` | `lab-harness`: the reusable agent fundamentals, installable in other projects |
+| `src/agent_lab/` | The radar and the site builder |

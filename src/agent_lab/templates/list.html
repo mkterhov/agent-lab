@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stale_badge %}
+{% block title %}{{ heading }} · {{ site.title }}{% endblock %}
+{% block main %}
+<section class="intro">
+  <h1>{{ heading }}</h1>
+  <p class="tagline">{{ intro }}</p>
+</section>
+<ul class="notes">
+{% for note in notes %}
+  <li><a href="{{ base }}{{ section }}/{{ note.slug }}.html">{{ note.title }}</a> {{ stale_badge(note, today) }}</li>
+{% else %}
+  <li class="empty">None yet.</li>
+{% endfor %}
+</ul>
+{% endblock %}

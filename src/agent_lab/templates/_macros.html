@@ -1,0 +1,3 @@
+{% macro kind_badge(kind) %}<span class="kind kind-{{ kind }}">{{ kind.replace('-', ' ') }}</span>{% endmacro %}
+{% macro byline(authors) %}<p class="byline">{% for author in authors %}<span class="author author-{{ author.kind }}">{{ author.name }}</span>{% endfor %}</p>{% endmacro %}
+{% macro stale_badge(note, today) %}{% if note.is_stale(today) %}<span class="badge stale">stale since {{ note.stale_after.isoformat() }}</span>{% elif note.as_of %}<span class="badge fresh">as of {{ note.as_of.isoformat() }}</span>{% endif %}{% endmacro %}

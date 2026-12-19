@@ -1,0 +1,96 @@
+# Where the radar looks. `/brief` updates `last_ok` and `last_error`.
+# URLs are unverified until a briefing fetches them successfully.
+# kinds: blog, docs, changelog, papers, video, forum, newsletter
+# Prefer primary sources. Aggregators (forum, newsletter) find items; cite the original.
+
+sources:
+  - id: anthropic-engineering
+    name: Anthropic Engineering blog
+    kind: blog
+    url: https://www.anthropic.com/engineering
+    topics: [harness, agents, evals, context]
+  - id: anthropic-news
+    name: Anthropic news
+    kind: blog
+    url: https://www.anthropic.com/news
+    topics: [models, releases]
+  - id: claude-code-changelog
+    name: Claude Code changelog
+    kind: changelog
+    url: https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md
+    topics: [harness, subagents, hooks, skills]
+  - id: anthropic-sdk-python-releases
+    name: Anthropic Python SDK releases
+    kind: changelog
+    url: https://github.com/anthropics/anthropic-sdk-python/releases
+    topics: [api]
+  - id: mcp-spec
+    name: Model Context Protocol
+    kind: docs
+    url: https://modelcontextprotocol.io
+    topics: [mcp, tools]
+  - id: openai-news
+    name: OpenAI news
+    kind: blog
+    url: https://openai.com/news/
+    topics: [models, agents]
+  - id: google-deepmind-blog
+    name: Google DeepMind blog
+    kind: blog
+    url: https://deepmind.google/discover/blog/
+    topics: [models, research]
+  - id: simon-willison
+    name: Simon Willison's weblog
+    kind: blog
+    url: https://simonwillison.net/atom/everything/
+    topics: [tools, agents, security, prompt-injection]
+  - id: hamel-husain
+    name: Hamel Husain
+    kind: blog
+    url: https://hamel.dev/
+    topics: [evals]
+  - id: eugene-yan
+    name: Eugene Yan
+    kind: blog
+    url: https://eugeneyan.com/
+    topics: [evals, systems]
+  - id: chip-huyen
+    name: Chip Huyen
+    kind: blog
+    url: https://huyenchip.com/blog/
+    topics: [systems, agents]
+  - id: lilian-weng
+    name: Lil'Log
+    kind: blog
+    url: https://lilianweng.github.io/
+    topics: [research, agents]
+  - id: latent-space
+    name: Latent Space
+    kind: newsletter
+    url: https://www.latent.space/
+    topics: [ai-engineering]
+  - id: arxiv-cs-cl
+    name: arXiv cs.CL recent
+    kind: papers
+    url: https://arxiv.org/list/cs.CL/recent
+    topics: [research]
+  - id: hf-papers
+    name: Hugging Face daily papers
+    kind: papers
+    url: https://huggingface.co/papers
+    topics: [research]
+  - id: hacker-news
+    name: Hacker News front page
+    kind: forum
+    url: https://news.ycombinator.com/
+    topics: [discovery]
+  - id: ai-engineer-youtube
+    name: AI Engineer (conference talks)
+    kind: video
+    url: https://www.youtube.com/@aiDotEngineer
+    topics: [ai-engineering, talks]
+  - id: anthropic-youtube
+    name: Anthropic YouTube
+    kind: video
+    url: https://www.youtube.com/@anthropic-ai
+    topics: [models, agents]

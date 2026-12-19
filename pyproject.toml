@@ -1,0 +1,54 @@
+[project]
+name = "agent-lab"
+version = "0.1.0"
+description = "AI-engineering radar: a learning lab for harnesses, subagents and evals"
+requires-python = ">=3.14"
+dependencies = [
+    "lab-harness",
+    "anthropic",
+    "pydantic>=2",
+    "pyyaml>=6",
+    "httpx",
+    "markdown>=3.6",
+    "jinja2>=3.1",
+]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+lab-harness = { workspace = true }
+
+[project.scripts]
+radar = "agent_lab.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff",
+    "mypy",
+    "types-pyyaml",
+    "types-markdown",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_lab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "packages/harness/tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "packages/harness/src", "packages/harness/tests"]
