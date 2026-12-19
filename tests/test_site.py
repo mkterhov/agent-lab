@@ -171,3 +171,66 @@ def test_post_page_shows_each_author_with_their_kind(lab: Path) -> None:
     assert '<span class="author author-human">Human</span>' in byline
     assert '<span class="author author-agent">Scout</span>' in byline
     assert byline.index("Human") < byline.index("Scout"), "front matter order is kept"
+
+
+SCRIPT = '<script>alert("x")</script>'
+
+
+def _between(text: str, start: str, end: str) -> str:
+    """The text between the first `start` and the next `end`, so asserts target one place."""
+    begin = text.index(start) + len(start)
+    return text[begin : text.index(end, begin)]
+
+
+def test_script_in_title_and_summary_is_escaped_everywhere(lab: Path) -> None:
+    (lab / "journal" / "2026-12-19-evil.md").write_text(
+        f"---\ntitle: '{SCRIPT} title'\ndate: 2026-12-19\nkind: briefing\n"
+        f"authors: [scout]\nsummary: '{SCRIPT} summary'\n---\n\nBody.\n"
+    )
+    out = lab / "site"
+    build(lab, out, TODAY, env={})
+    escaped = "&lt;script&gt;alert(&#34;x&#34;)&lt;/script&gt;"
+
+    page = (out / "posts" / "2026-12-19-evil.html").read_text()
+    assert _between(page, '<article class="post">', "</article>").count("<script") == 0
+    assert _between(page, "<h1>", "</h1>") == f"{escaped} title"
+    assert _between(page, "<title>", "</title>").startswith(f"{escaped} title")
+
+    index = (out / "index.html").read_text()
+    card = _between(index, 'href="/posts/2026-12-19-evil.html">', "</article>")
+    assert card.startswith(f"{escaped} title</a>")
+    assert f'<p class="summary">{escaped} summary</p>' in card
+    assert "<script" not in card
+
+    feed = ElementTree.parse(out / "feed.xml")
+    item = next(i for i in feed.iter("item") if "evil" in (i.findtext("link") or ""))
+    assert [child.tag for child in item] == ["title", "link", "guid", "pubDate", "description"]
+    assert item.findtext("title") == f"{SCRIPT} title"
+    assert item.findtext("description") == f"{SCRIPT} summary"
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["vbscript:msgbox(1)", "VBScript:msgbox(1)", "file:///etc/passwd", "FILE:///C:/x"],
+)
+def test_vbscript_and_file_links_are_removed(url: str) -> None:
+    html = render_markdown(f"[click]({url}) ![img]({url})")
+    assert "href" not in html
+    assert "src" not in html
+    assert "click" in html
+
+
+@pytest.mark.parametrize("field", ["title", "date", "kind", "authors"])
+def test_post_missing_a_required_field_names_it(lab: Path, field: str) -> None:
+    text = post("Bad", "2026-12-19")
+    text = "".join(line for line in text.splitlines(True) if not line.startswith(f"{field}:"))
+    (lab / "journal" / "2026-12-19-bad.md").write_text(text)
+    with pytest.raises(SiteError, match=f"missing '{field}'"):
+        build(lab, lab / "site", TODAY, env={})
+
+
+@pytest.mark.parametrize("date", ["yesterday", "2026-13-45", "19/12/2026"])
+def test_post_with_invalid_date_fails(lab: Path, date: str) -> None:
+    (lab / "journal" / "2026-12-19-bad.md").write_text(post("Bad", date))
+    with pytest.raises(SiteError, match="invalid date"):
+        build(lab, lab / "site", TODAY, env={})

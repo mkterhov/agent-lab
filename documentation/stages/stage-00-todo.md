@@ -13,13 +13,17 @@ Evidence 2026-12-19: `make init` built the image and wrote `uv.lock`; `make chec
 ## Journal and daily cycle
 
 - [x] Site builder renders posts, practice notes and concept notes, with an RSS feed and author bylines
-- [ ] Untrusted content is safe on the site: raw HTML escaped, unsafe link schemes removed (tests)
-- [ ] `make check` fails on an invalid post (unknown author or kind, missing front matter)
+- [x] Untrusted content is safe on the site: raw HTML escaped, unsafe link schemes removed (tests)
+- [x] `make check` fails on an invalid post (unknown author or kind, missing front matter)
 - [ ] GitHub Pages workflow publishes the site from `main` (needs the GitHub repo; human task)
 - [ ] First `/day` cycle merged with the human's approval
 - [ ] Three `/day` cycles merged; the Reporter's posts link the evidence for every task
 
 Evidence 2026-12-19 (site builder): `tests/test_site.py::test_builds_index_posts_notes_and_feed` (posts, practice notes, RSS feed), `test_concept_notes_render_and_are_listed` (concept note renders to `concepts/<slug>.html` and is linked from `concepts/index.html`), `test_post_page_shows_each_author_with_their_kind` (each author's display name in the byline with class `author-human` or `author-agent`). The two new tests were seen to fail when the concept section and the byline class were broken on purpose, then pass on the reverted code. `make test ARGS='-k site'`: 15 passed, 5 deselected. `make check`: ruff clean, 23 files formatted, mypy 0 issues in 8 source files, pytest 20 passed.
+
+Evidence 2026-12-19 (untrusted content): `tests/test_site.py::test_raw_html_from_fetched_content_is_escaped` (Markdown body), `test_script_in_title_and_summary_is_escaped_everywhere` (a `<script>` in front-matter title and summary comes out escaped in the post page's `<h1>` and `<title>`, in the index card's link and summary, and in `feed.xml`, where the item still has only its five expected children and the text round-trips), `test_unsafe_link_schemes_are_removed` (javascript:, data:) and `test_vbscript_and_file_links_are_removed` (vbscript:, file:, mixed case). The new tests were seen to fail with autoescape switched off, with autoescape limited to HTML (feed only), and with vbscript and file dropped from `UNSAFE_SCHEMES`, then pass on the reverted code.
+
+Evidence 2026-12-19 (invalid posts): `test_invalid_posts_fail_the_build` (unknown author, unknown kind), `test_post_without_front_matter_fails`, `test_post_missing_a_required_field_names_it` (one case each for title, date, kind and authors, matching `missing '<field>'`), `test_post_with_invalid_date_fails` (`yesterday`, `2026-13-45`, `19/12/2026`), and `test_real_journal_builds`, which builds the repo's own journal inside `make check`. `2026-13-45` first failed with a raw `ValueError` from PyYAML, which parses date-shaped values before the builder sees them, so `_split_front_matter` now turns that into a `SiteError`. The new tests were seen to fail with the required-field check removed, with that `ValueError` not caught, and with `_as_date` not catching bad strings, then pass on the reverted code. `make test ARGS='-k site'`: 27 passed, 5 deselected. `make check`: ruff clean, 23 files formatted, mypy 0 issues in 8 source files, pytest 32 passed.
 
 ## Harness and radar: single call
 
