@@ -13,31 +13,58 @@ practice/exercises/<nn-slug>/
 
 `<nn-slug>` is a two-digit number and a short kebab-case name, like
 `01-vague-bug`. The answer key (what the planted problem is and how to grade a
-fix) is kept out of this folder, under `evals/datasets/practice/`, so a session
-working in `practice/` can't read it.
+fix) is kept out of this folder, under `evals/datasets/practice/`.
 
 ## Starting an exercise
 
-From the repository root:
+The command will be, from the repository root:
 
 ```bash
 make exercise NAME=01-vague-bug
 ```
 
-This makes everything in `practice/` byte-identical to the `start` commit's
-`practice/` tree, apart from two folders it leaves as they are: this one
-(`exercises/`) and `practice/.claude/`. It reads only git objects, and it changes
-nothing outside `practice/`. An unknown name fails and lists the exercises that
-exist.
+**Not wired up yet.** The `make` target doesn't pass the folder for exercises
+(`--into`) or the lab's host path (`--lab-dir`), and the Docker mount for that
+folder isn't there either; both come in a later task. Until then, the command
+works only when called directly, with both given:
 
-**Watch out: a restore throws away all other changes in `practice/`**,
-committed or not: edits, new files, and ignored files such as `*.db`. Commit or
-copy anything you want to keep first. Committed work stays in git history, but
-the working tree no longer shows it.
+```bash
+python -m agent_lab.exercise 01-vague-bug --into <folder outside the lab> --lab-dir <the lab's path on the host>
+```
+
+It creates the exercise's own folder **outside the lab checkout** (see the
+decision `documentation/decisions/2026-12-20-exercises-run-outside-the-lab.md`).
+You start Claude Code there, not in the lab. The folder holds:
+
+- the `start` commit's `practice/` tree, byte for byte, without `exercises/`
+  and `.claude/`;
+- the brief, as `EXERCISE.md`;
+- `.claude/settings.json`, filled in from the settings template
+  `evals/graders/practice/exercise-settings.json`, with deny rules that keep the
+  session out of the lab;
+- a new git repository whose only commit is that state. Its history holds
+  nothing from the lab, so `git log` and `git diff` show only your own changes.
+
+Everything is checked before anything is written. These fail and write
+nothing: an unknown name (it lists the exercises that exist), a missing
+template, a start commit this clone doesn't have, a destination inside the
+lab checkout, and a lab path that would change what the deny rules match (`..`,
+`.` or `//` in it, or any of `( ) * ? [ ]`; a trailing slash is dropped). The
+command reads only git objects and the brief from the lab, and nothing under
+`evals/` except the template.
+
+**Until the human approves the settings template, the command fails** and
+names the missing file, so no exercise starts without its guardrails.
+
+**Your work in an exercise folder is kept.** If the folder already exists, the
+command fails and leaves it alone. Starting over (the `--replace` flag of
+`python -m agent_lab.exercise`) throws the old folder away, edits and all, but
+only once the new one is ready: if moving it into place fails, the old folder
+is put back.
 
 ## Adding an exercise
 
 Commit the starting state of `practice/` first, then add the folder with the
 brief and that commit's hash in `start`. History on `main` is never rewritten,
 so the commit stays reachable. A shallow clone may not have it, and then the
-restore fails before touching anything.
+command fails before writing anything.

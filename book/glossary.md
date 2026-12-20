@@ -28,7 +28,7 @@ Terms the book uses, with where they first appear.
 - **Exercise**: a task on the practice project, in `practice/exercises/<nn-slug>/`, with a brief and a `start` file.
 - **Brief**: an exercise's `README.md`: what to do and what done looks like. Readable by the session doing the exercise.
 - **Answer key**: what an exercise's planted problem is and how to grade a fix; kept under `evals/datasets/practice/`, out of the session's reach, and protected.
-- **Starting state**: the `practice/` tree in the commit named by an exercise's `start` file; `make exercise NAME=<nn-slug>` restores it.
+- **Starting state**: the `practice/` tree in the commit named by an exercise's `start` file. `python -m agent_lab.exercise` exports it into the exercise's own folder outside the lab, as the only commit of a new git repository.
 - **Invariant**: a fact that must always be true and can be checked exactly, such as "the parts of a split add up to the whole" or "balances sum to zero".
 - **Largest remainder method**: a way to split an amount in whole cents: round each part down, then give the lost cents one each to the parts that lost the most.
 - **Settle-up plan**: a short list of payments that brings every member's balance to zero. Here a greedy plan, not always the shortest.
@@ -37,4 +37,13 @@ Terms the book uses, with where they first appear.
 - **Shallow clone**: a git clone with only recent history; it may lack the commit an exercise starts from.
 - **Mutation testing** (by hand here): change the code a little on purpose and check that a test fails. A change no test notices is a survivor and shows a weak test.
 - **Audit hook**: a Python hook (`sys.addaudithook`) that sees events such as file opens; used in a test to prove the code never touches `evals/`.
+- **Exercise folder**: the folder made for one exercise outside the lab checkout, with its own git repo, its brief as `EXERCISE.md` and a `.claude/settings.json` of deny rules. You start Claude Code there.
+- **Deny rule**: a `permissions.deny` entry in a Claude Code settings file; the tool refuses the matching action. It applies to the whole session, subagents included.
+- **`PreToolUse` hook**: a program Claude Code runs before each tool call. Its input names the call and, for subagents, the `agent_type`, so a hook can allow something for one agent only.
+- **Grader**: a script that turns "did this work?" into output someone can judge; here `agent_lab.grade`.
+- **Hidden test**: a test in an answer key that the session doing the exercise never saw; the grader runs it against a copy of the finished folder.
+- **Leak** (of an answer): a route to the answer that a deny rule doesn't close: git history, instruction files in parent folders, published text.
+- **Skipped is not passed**: the grading rule that a skipped, xfailed, errored or missing test, a crash or a timeout never counts as a pass.
+- **JUnit report**: the XML file pytest writes with each test's outcome; the grader reads results from it. Graded code can forge it, which is why the diff must be read.
+- **Mutant** (see mutation testing): one deliberate small breakage of the code. Killed if a test fails, a survivor if none does.
 - **Tool restriction**: removing a tool from an agent's `tools:` list, so it cannot do something however it is instructed. Compare an instruction, which holds only while the model follows it.

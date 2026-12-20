@@ -29,7 +29,7 @@ test:
 practice-test:
 	$(RUN) bash -c 'cd practice && uv run pytest $(ARGS)'
 
-# Restore practice/ to an exercise's starting state. Throws away all other changes there.
+# Create an exercise's own folder and git repo outside the lab (Task 3 wires the folder in).
 # NAME is taken only from the command line: make would otherwise read the shell's
 # NAME variable, which WSL sets to the machine's hostname.
 exercise:
