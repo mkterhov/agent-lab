@@ -16,7 +16,7 @@
 {% endif %}
 <section class="home-book">
   <h2>The book</h2>
-  <p>Study notes on using Claude Code and building dev agents, one section per question. <a href="{{ base }}book/">Read the outline</a>, or start with a written section:</p>
+  <p>My notes on learning to use Claude Code well and to build my own dev agents. Each section answers one question. <a href="{{ base }}book/">Read the outline</a>, or start with a written section:</p>
   <ul class="outline">
   {% for section in written %}
     <li class="written"><a href="{{ base }}book/{{ section.slug }}.html">{{ section.question }}</a></li>

@@ -636,6 +636,15 @@ def test_home_leads_with_the_book_and_links_each_written_section(book: Path) -> 
     assert links == ["reading", "loop", "context"], "written sections, in reading order"
 
 
+def test_home_introduces_the_book_in_the_humans_words(book: Path) -> None:
+    home = _page(book, "index.html")
+    assert (
+        "My notes on learning to use Claude Code well and to build my own dev agents. "
+        "Each section answers one question."
+    ) in home
+    assert "one section per question" not in home
+
+
 def test_home_lists_no_post_titles(book: Path) -> None:
     home = _page(book, "index.html")
     for title in ("Human note", "Older briefing", "Secret draft"):
