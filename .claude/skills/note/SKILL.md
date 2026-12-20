@@ -38,4 +38,4 @@ The note is the human's writing. Your job is formatting, not authorship.
 
    Change nothing else in the section.
 6. If the note gives direction (do X next, stop doing Y), say that the next session's Planner will read it first. If it asks for a change to a protected file, add a proposal to `documentation/backlog.md` marked as from the human. If it's really a question about something they don't understand, offer `/ask` as well.
-7. Run `make site`. If on a `day/*` branch, commit it there; if on `main`, ask before committing.
+7. Run `make site`. If on a `session/*` branch, commit it there; if on `main`, ask before committing.

@@ -5,7 +5,7 @@ chapter: 0
 order: 1
 question: "How do I read this book?"
 as_of: 2026-12-19
-revised: [2026-12-19, 2026-12-20]
+revised: [2026-12-19, 2026-12-20, 2026-12-21]
 authors: [reporter]
 ---
 
@@ -164,7 +164,7 @@ Expected results and observed results are always labelled separately. If a secti
 
 Two commands let you write into the book's pipeline, and the Planner (the agent that chooses each session's section) treats both as its highest priority:
 
-- `/ask <question>` records a question you do not understand, word for word, in `documentation/questions.md` with the status `open`. The next `/day` session answers it in the book, and then sets the record to `answered` with a link to the section. Your question is never rewritten. This is how a section you did not know to ask for gets added, anywhere in the outline.
+- `/ask <question>` records a question you do not understand, word for word, in `documentation/questions.md` with the status `open`. The next `/session` run answers it in the book, and then sets the record to `answered` with a link to the section. Your question is never rewritten. This is how a section you did not know to ask for gets added, anywhere in the outline.
 - `/note` publishes something you wrote, in your words, either as a post in the journal or as a `your-note` callout inside a section. If your note gives direction ("do this next"), the Planner reads it first. If it asks to change a protected file, it becomes a proposal for you to approve.
 
 Both commands only record what you said. The agents answer questions and carry out direction; they do not edit your words.

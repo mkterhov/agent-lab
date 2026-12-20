@@ -17,5 +17,5 @@ The question is the human's text. Your job is to record it, not to answer it her
    ```
 
 3. If a short answer would unblock them right now, give it in a few lines, and say the full answer will go into the book in the next session. The record stays open until a section answers it.
-4. Say that the next `/day` session's Planner picks open questions first.
-5. If on a `day/*` branch, commit it there (`git commit -m "Question: <short form>"`); if on `main`, ask before committing.
+4. Say that the next `/session` session's Planner picks open questions first.
+5. If on a `session/*` branch, commit it there (`git commit -m "Question: <short form>"`); if on `main`, ask before committing.

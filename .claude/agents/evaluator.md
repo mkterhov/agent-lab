@@ -1,6 +1,6 @@
 ---
 name: evaluator
-description: Agent Lab Evaluator. Independently verifies a Builder's commit against its acceptance criteria and the repo rules, and returns a verdict. Use in /day after each Builder task.
+description: Agent Lab Evaluator. Independently verifies a Builder's commit against its acceptance criteria and the repo rules, and returns a verdict. Use in /session after each Builder task.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
