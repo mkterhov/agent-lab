@@ -1,11 +1,11 @@
 # Outline
 
-Approved by the human (2026-12-19). The Planner picks the next unwritten section from here. A `/ask` question can add a section anywhere. Each entry is a section's question; its status is `planned` until a session writes it. Stage numbers refer to `documentation/roadmap/implementation-roadmap.md`.
+Approved by the human (2026-12-19). The Planner picks the next unwritten section from here. A `/ask` question can add a section anywhere. Each entry is a section's question; its status is `planned` until a session writes it. Stage numbers refer to `documentation/roadmap/implementation-roadmap.md`. Chapters are numbered 1 to 12 across the whole book, not per piece, and front-matter sections use `chapter: 0` (the human, 2026-12-20).
 
 ## Front matter (Stage 0)
 
-- How do I read this book? · planned
-- How does a session in this lab work, and who does what? · planned
+- How do I read this book?
+- How does a session in this lab work, and who does what?
 
 ## Piece I: Using Claude Code expertly
 

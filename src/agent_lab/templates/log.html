@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import byline, kind_badge %}
+{% block title %}Log · {{ site.title }}{% endblock %}
+{% block main %}
+<section class="intro">
+  <h1>Log</h1>
+  <p class="tagline">Every session's posts: briefings, build logs, notes and decisions, newest first.</p>
+</section>
+<ol class="posts">
+{% for post in posts %}
+  <li>
+    <article class="card">
+      <p class="meta"><time datetime="{{ post.date.isoformat() }}">{{ post.date.isoformat() }}</time> {{ kind_badge(post.kind) }}</p>
+      <h2><a href="{{ base }}posts/{{ post.slug }}.html">{{ post.title }}</a></h2>
+      {% if post.summary %}<p class="summary">{{ post.summary }}</p>{% endif %}
+      {{ byline(post.authors) }}
+    </article>
+  </li>
+{% else %}
+  <li class="empty">No posts yet. Run <code>/day</code>.</li>
+{% endfor %}
+</ol>
+{% endblock %}

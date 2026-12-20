@@ -57,13 +57,13 @@ def test_builds_index_posts_notes_and_feed(lab: Path) -> None:
     stats = build(lab, out, TODAY, env={})
 
     assert (stats.posts, stats.days, stats.human, stats.agent) == (2, 2, 1, 1)
-    index = (out / "index.html").read_text()
-    assert index.index("Human note") < index.index("Older briefing"), "newest first"
-    assert "Secret draft" not in index
+    log = (out / "log.html").read_text()
+    assert log.index("Human note") < log.index("Older briefing"), "newest first"
+    assert "Secret draft" not in log
     assert (out / "posts" / "2026-12-18-briefing.html").exists()
     assert not (out / "posts" / "README.html").exists()
     assert "stale since 2026-10-01" in (out / "practices" / "index.html").read_text()
-    assert "practice note past the stale-after date" in index
+    assert "practice note past the stale-after date" in (out / "index.html").read_text()
 
     feed = ElementTree.parse(out / "feed.xml")
     links = [item.findtext("link") for item in feed.iter("item")]
@@ -198,8 +198,8 @@ def test_script_in_title_and_summary_is_escaped_everywhere(lab: Path) -> None:
     assert _between(page, "<h1>", "</h1>") == f"{escaped} title"
     assert _between(page, "<title>", "</title>").startswith(f"{escaped} title")
 
-    index = (out / "index.html").read_text()
-    card = _between(index, 'href="/posts/2026-12-19-evil.html">', "</article>")
+    log = (out / "log.html").read_text()
+    card = _between(log, 'href="/posts/2026-12-19-evil.html">', "</article>")
     assert card.startswith(f"{escaped} title</a>")
     assert f'<p class="summary">{escaped} summary</p>' in card
     assert "<script" not in card
@@ -252,6 +252,18 @@ def section(
     return f"---\n{front}---\n\n{body or f'Body of {title}.'}\n"
 
 
+# Every section must answer an outline entry, in the outline's order; "What is Evil?" is
+# for the escaping test, which adds a section after Context.
+BOOK_OUTLINE = """\
+# Outline
+
+- What is Reading? · planned
+- What is The loop? · planned
+- What is Context? · planned
+- What is Evil? · planned
+"""
+
+
 @pytest.fixture
 def book(lab: Path) -> Path:
     """Three sections written out of order, plus the files that are not sections."""
@@ -260,7 +272,7 @@ def book(lab: Path) -> Path:
     (directory / "loop.md").write_text(section("The loop", 1, 1, 1))
     (directory / "reading.md").write_text(section("Reading", 0, 0, 1))
     (directory / "context.md").write_text(section("Context", 1, 1, 2))
-    (directory / "outline.md").write_text("# Outline\n\n- How do I read this book? · planned\n")
+    (directory / "outline.md").write_text(BOOK_OUTLINE)
     (directory / "glossary.md").write_text("# Glossary\n")
     (directory / "README.md").write_text("# Book\n")
     return lab
@@ -294,8 +306,10 @@ def test_book_sections_render_in_outline_order_with_previous_and_next(book: Path
 def test_book_skips_outline_glossary_and_readme(book: Path) -> None:
     out = book / "site"
     build(book, out, TODAY, env={})
+    # glossary.html is the glossary page, not a section; the glossary tests check that.
     assert sorted(p.name for p in (out / "book").iterdir()) == [
         "context.html",
+        "glossary.html",
         "index.html",
         "loop.html",
         "reading.html",
@@ -474,6 +488,229 @@ def test_book_index_of_the_real_repo_builds(tmp_path: Path) -> None:
     page = (tmp_path / "site" / "book" / "index.html").read_text()
     assert "Piece I: Using Claude Code expertly" in page
     assert "How do I read this book?" in page
+
+
+# --- Sections tied to the outline ------------------------------------------------------
+
+
+def test_outline_rejects_a_section_whose_question_is_not_in_it(book: Path) -> None:
+    (book / "book" / "stray.md").write_text(section("Stray", 1, 1, 3))
+    with pytest.raises(SiteError, match=r"stray\.md: question 'What is Stray\?' matches no entry"):
+        build(book, book / "site", TODAY, env={})
+
+
+def test_outline_rejects_sections_in_the_reverse_of_its_order(book: Path) -> None:
+    # The outline lists The loop before Context; the front matter puts Context first.
+    (book / "book" / "loop.md").write_text(section("The loop", 1, 1, 2))
+    (book / "book" / "context.md").write_text(section("Context", 1, 1, 1))
+    with pytest.raises(SiteError, match=r"context\.md.*loop\.md") as error:
+        build(book, book / "site", TODAY, env={})
+    assert "outline" in str(error.value)
+
+
+def test_outline_compares_relative_order_not_chapter_numbers(book: Path) -> None:
+    # Chapter numbers far apart and unrelated to the outline's headings still agree in order.
+    (book / "book" / "loop.md").write_text(section("The loop", 3, 40, 7))
+    (book / "book" / "context.md").write_text(section("Context", 3, 41, 1))
+    build(book, book / "site", TODAY, env={})
+
+
+def test_outline_agreeing_sections_build_with_previous_and_next(book: Path) -> None:
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    loop = (out / "book" / "loop.html").read_text()
+    assert _nav_link(loop, "prev") == "/book/reading.html"
+    assert _nav_link(loop, "next") == "/book/context.html"
+
+
+def test_outline_with_entries_and_no_sections_builds(lab: Path) -> None:
+    (lab / "book").mkdir()
+    (lab / "book" / "outline.md").write_text(OUTLINE)
+    build(lab, lab / "site", TODAY, env={})
+
+
+def test_outline_rejects_sections_when_there_is_no_outline(lab: Path) -> None:
+    (lab / "book").mkdir()
+    (lab / "book" / "loop.md").write_text(section("The loop", 0, 0, 1))
+    message = r"loop\.md: question 'What is The loop\?' matches no entry"
+    with pytest.raises(SiteError, match=message):
+        build(lab, lab / "site", TODAY, env={})
+
+
+def test_outline_of_the_real_repo_matches_its_sections(tmp_path: Path) -> None:
+    build(ROOT, tmp_path / "site", TODAY, env={})
+    assert (tmp_path / "site" / "book" / "how-to-read-this-book.html").exists()
+
+
+# --- Glossary --------------------------------------------------------------------------
+
+GLOSSARY = """\
+# Glossary
+
+Terms the book uses.
+
+- **Treeprocessor**: a step that runs on the parsed page tree.
+- **Callout**: a labelled blockquote.
+"""
+
+
+def _glossary_page(lab: Path) -> str:
+    out = lab / "site"
+    build(lab, out, TODAY, env={})
+    return (out / "book" / "glossary.html").read_text()
+
+
+def test_glossary_renders_to_its_own_page_with_its_terms(book: Path) -> None:
+    (book / "book" / "glossary.md").write_text(GLOSSARY)
+    page = _between(_glossary_page(book), "<main>", "</main>")
+    assert "<h1>Glossary</h1>" in page
+    assert "<strong>Treeprocessor</strong>: a step that runs on the parsed page tree." in page
+    assert "<strong>Callout</strong>: a labelled blockquote." in page
+    assert page.count("<h1>") == 1, "the '# Glossary' heading becomes the title, not a repeat"
+
+
+def test_glossary_is_not_loaded_as_a_section(book: Path) -> None:
+    (book / "book" / "glossary.md").write_text(GLOSSARY)
+    page = _glossary_page(book)
+    assert 'class="section-nav"' not in page
+    reading = (book / "site" / "book" / "reading.html").read_text()
+    assert _nav_link(reading, "next") == "/book/loop.html", "glossary is not in reading order"
+
+
+def test_glossary_escapes_script_and_strips_javascript_links(book: Path) -> None:
+    (book / "book" / "glossary.md").write_text(
+        f"# Glossary\n\n- **Evil**: {SCRIPT} and [a link](javascript:alert(1)).\n"
+    )
+    page = _glossary_page(book)
+    assert "<script" not in page
+    assert "&lt;script&gt;" in page
+    assert "javascript:" not in page
+    assert "a link" in page
+
+
+def test_glossary_is_linked_from_the_book_index(book: Path) -> None:
+    build(book, book / "site", TODAY, env={})
+    page = _between((book / "site" / "book" / "index.html").read_text(), "<main>", "</main>")
+    assert 'href="/book/glossary.html"' in page
+
+
+def test_glossary_is_linked_from_every_section_page(book: Path) -> None:
+    build(book, book / "site", TODAY, env={})
+    for slug in ("reading", "loop", "context"):
+        page = (book / "site" / "book" / f"{slug}.html").read_text()
+        assert 'href="/book/glossary.html"' in _between(page, "<main>", "</main>"), slug
+
+
+def test_glossary_missing_still_builds_without_a_glossary_link(book: Path) -> None:
+    (book / "book" / "glossary.md").unlink()
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    assert not (out / "book" / "glossary.html").exists()
+    for page in ("index.html", "reading.html", "loop.html", "context.html"):
+        assert "glossary.html" not in (out / "book" / page).read_text(), page
+
+
+def test_glossary_of_the_real_repo_renders(tmp_path: Path) -> None:
+    build(ROOT, tmp_path / "site", TODAY, env={})
+    page = (tmp_path / "site" / "book" / "glossary.html").read_text()
+    assert "<h1>Glossary</h1>" in page
+    assert "<strong>Treeprocessor</strong>" in page
+    index = (tmp_path / "site" / "book" / "index.html").read_text()
+    assert 'href="/book/glossary.html"' in index
+
+
+# --- Home page and log page ------------------------------------------------------------
+
+
+def _page(lab: Path, name: str) -> str:
+    out = lab / "site"
+    build(lab, out, TODAY, env={})
+    return _between((out / name).read_text(), "<main>", "</main>")
+
+
+def test_home_leads_with_the_book_and_links_each_written_section(book: Path) -> None:
+    home = _page(book, "index.html")
+    assert "<h1>Test Lab</h1>" in home
+    assert 'href="/book/"' in home
+    links = re.findall(r'href="/book/([a-z-]+)\.html"', home)
+    assert links == ["reading", "loop", "context"], "written sections, in reading order"
+
+
+def test_home_introduces_the_book_in_the_humans_words(book: Path) -> None:
+    home = _page(book, "index.html")
+    assert (
+        "My notes on learning to use Claude Code well and to build my own dev agents. "
+        "Each section answers one question."
+    ) in home
+    assert "one section per question" not in home
+
+
+def test_home_lists_no_post_titles(book: Path) -> None:
+    home = _page(book, "index.html")
+    for title in ("Human note", "Older briefing", "Secret draft"):
+        assert title not in home
+    assert "/posts/" not in home
+
+
+def test_home_links_the_unwritten_outline_entries_nowhere(outlined: Path) -> None:
+    home = _page(outlined, "index.html")
+    assert re.findall(r'href="/book/([a-z-]+)\.html"', home) == ["loop"]
+    assert "What does the model see?" not in home, "only written sections are listed"
+
+
+def test_home_without_written_sections_still_links_the_book_index(lab: Path) -> None:
+    home = _page(lab, "index.html")
+    assert 'href="/book/"' in home
+    assert "/posts/" not in home
+
+
+def test_home_shows_the_stale_practice_warning(lab: Path) -> None:
+    home = _page(lab, "index.html")
+    assert "1 practice note past the stale-after date." in home
+    assert 'href="/practices/"' in home
+
+
+def test_home_without_stale_practices_shows_no_warning(lab: Path) -> None:
+    (lab / "documentation" / "practices" / "old-advice.md").unlink()
+    assert "stale-after" not in _page(lab, "index.html")
+
+
+def test_log_page_lists_every_post_with_date_and_summary_newest_first(lab: Path) -> None:
+    (lab / "journal" / "2026-12-17-early.md").write_text(
+        post("Early log", "2026-12-17", "build-log", extra="summary: First steps.\n")
+    )
+    log = _page(lab, "log.html")
+    titles = re.findall(r'href="/posts/[^"]+">([^<]+)</a>', log)
+    assert titles == ["Human note", "Older briefing", "Early log"]
+    assert '<time datetime="2026-12-17">2026-12-17</time>' in log
+    assert '<p class="summary">First steps.</p>' in log
+    assert "Secret draft" not in log
+
+
+def test_log_page_with_no_posts_says_so(lab: Path) -> None:
+    for path in (lab / "journal").glob("2026-*.md"):
+        path.unlink()
+    assert "No posts yet." in _page(lab, "log.html")
+
+
+def test_log_page_escapes_post_titles(lab: Path) -> None:
+    (lab / "journal" / "2026-12-19-evil.md").write_text(
+        f"---\ntitle: '{SCRIPT} title'\ndate: 2026-12-19\nkind: briefing\nauthors: [scout]\n---\n"
+    )
+    log = _page(lab, "log.html")
+    assert "&lt;script&gt;alert(&#34;x&#34;)&lt;/script&gt; title</a>" in log
+    assert "<script" not in log
+
+
+def test_home_and_log_page_nav_has_book_and_log_on_every_page(book: Path) -> None:
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    pages = [path for path in out.rglob("*.html")]
+    assert len(pages) >= 8
+    for path in pages:
+        nav = _between(path.read_text(), "<nav>", "</nav>")
+        assert '<a href="/book/">Book</a>' in nav, path
+        assert '<a href="/log.html">Log</a>' in nav, path
 
 
 # --- Callouts --------------------------------------------------------------------------

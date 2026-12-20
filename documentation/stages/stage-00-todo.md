@@ -6,11 +6,11 @@ Check an item only after its behavior was verified, and add the evidence (test n
 
 ## The book in the site
 
-- [ ] Sections in `book/` render to pages, ordered by `book/outline.md`, with previous and next links (tests)
+- [x] Sections in `book/` render to pages, ordered by `book/outline.md`, with previous and next links (tests)
 - [x] A book index page shows the outline: pieces, chapters, sections, and which are written yet (test)
 - [x] The five callout kinds render with their own label and color; text inside them is still escaped (tests, including a `<script>` inside a callout)
-- [ ] `book/glossary.md` renders, and `make check` fails on a section with missing front matter
-- [ ] The site's home page leads with the book; journal posts move to a "Log" page
+- [x] `book/glossary.md` renders, and `make check` fails on a section with missing front matter
+- [x] The site's home page leads with the book; journal posts move to a "Log" page
 
 Evidence:
 
@@ -21,6 +21,7 @@ Evidence:
 ## The practice project
 
 - [ ] `practice/`: the expense splitter (or the human's choice) with its own tests, run by `make practice-test`
+  - The human chose the expense splitter (session 2026-12-20).
 - [ ] `make exercise NAME=<nn-slug>` restores an exercise's starting state (test that it undoes changes)
 - [ ] **Human task:** approve `practice/.claude/settings.json`, which denies reads of `evals/datasets/practice/`
 - [ ] A check that a Claude Code session started in `practice/` can't read an answer key (recorded in the session log)
@@ -34,5 +35,12 @@ Evidence:
 
 ## Front matter
 
-- [ ] Section "How to read this book": the pieces, the callouts, homework, and how `/ask` and `/note` feed back in
-- [ ] Section "How a session works": the roles, the three kinds of session, and why the agent that reads the web never touches code
+- [x] Section "How to read this book": the pieces, the callouts, homework, and how `/ask` and `/note` feed back in
+- [x] Section "How a session works": the roles, the three kinds of session, and why the agent that reads the web never touches code
+
+Evidence (session 2026-12-20, branch `day/2026-12-20`; counts are the Evaluators' reports, not re-run by the Reporter):
+
+- Sections ordered by the outline (0fcd349): `check_sections_follow_outline` fails the build naming the file when a section's question matches no outline entry or its reading order disagrees with the outline's; tests with "outline" in their name (`test_outline_rejects_a_section_whose_question_is_not_in_it`, `test_outline_rejects_sections_in_the_reverse_of_its_order`, `test_outline_of_the_real_repo_matches_its_sections`, and others). `make test ARGS='-k outline'`: 12 passed; `make check`: 91 passed. Not detected: duplicate outline questions, and two sections sharing a question. A section with no `outline.md` now fails the build.
+- Glossary (b9272bf): `load_glossary` renders `book/glossary.md` through the safe Markdown path to `site/book/glossary.html`, linked from the book index and every section page; tests with "glossary" in their name, including `test_glossary_escapes_script_and_strips_javascript_links` and `test_glossary_of_the_real_repo_renders`. `make test ARGS='-k glossary'`: 8 passed; `make check`: 98 passed; a real-repo build produced `book/glossary.html`. The "fails on missing front matter" half is covered by the earlier tests listed under "Sections render in order". The outline's "Glossary" entry still shows "not written yet" on the book index (follow-up).
+- Home page leads with the book (9d6cece): `index.html` links to `book/` and each written section and lists no posts; posts moved to `log.html`; nav has Book and Log on every page; feed unchanged. `make test ARGS='-k "home or log_page"'`: 10 passed; `make check`: 108 passed.
+- Front-matter sections: "How to read this book" was written on `main` at 22362fd (session log `journal/2026-12-19-how-to-read-this-book.md`). "How a session works" is `book/how-a-session-works.md` (this session), whose question the build now checks against the outline.

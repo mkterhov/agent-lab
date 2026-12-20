@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_macros.html" import byline, kind_badge %}
 {% block main %}
 <section class="intro">
   <h1>{{ site.title }}</h1>
@@ -15,18 +14,16 @@
 {% if stale %}
 <p class="notice">{{ stale|length }} practice note{{ 's' if stale|length != 1 }} past the stale-after date. <a href="{{ base }}practices/">Review</a></p>
 {% endif %}
-<ol class="posts">
-{% for post in posts %}
-  <li>
-    <article class="card">
-      <p class="meta"><time datetime="{{ post.date.isoformat() }}">{{ post.date.isoformat() }}</time> {{ kind_badge(post.kind) }}</p>
-      <h2><a href="{{ base }}posts/{{ post.slug }}.html">{{ post.title }}</a></h2>
-      {% if post.summary %}<p class="summary">{{ post.summary }}</p>{% endif %}
-      {{ byline(post.authors) }}
-    </article>
-  </li>
-{% else %}
-  <li class="empty">No posts yet. Run <code>/day</code>.</li>
-{% endfor %}
-</ol>
+<section class="home-book">
+  <h2>The book</h2>
+  <p>My notes on learning to use Claude Code well and to build my own dev agents. Each section answers one question. <a href="{{ base }}book/">Read the outline</a>, or start with a written section:</p>
+  <ul class="outline">
+  {% for section in written %}
+    <li class="written"><a href="{{ base }}book/{{ section.slug }}.html">{{ section.question }}</a></li>
+  {% else %}
+    <li class="empty">No sections written yet.</li>
+  {% endfor %}
+  </ul>
+  <p>What each session did is in the <a href="{{ base }}log.html">log</a>.</p>
+</section>
 {% endblock %}

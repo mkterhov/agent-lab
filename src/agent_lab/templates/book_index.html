@@ -4,6 +4,9 @@
 <section class="intro">
   <h1>Book</h1>
   <p class="tagline">The outline. Each entry is a section's question; the linked ones are written.</p>
+  {% if glossary %}
+  <p class="glossary-link"><a href="{{ base }}book/glossary.html">Glossary</a>: the terms the book uses.</p>
+  {% endif %}
 </section>
 {% for heading in outline %}
 {% if heading.level %}

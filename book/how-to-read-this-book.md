@@ -5,7 +5,7 @@ chapter: 0
 order: 1
 question: "How do I read this book?"
 as_of: 2026-12-19
-revised: [2026-12-19]
+revised: [2026-12-19, 2026-12-20]
 authors: [reporter]
 ---
 
@@ -68,7 +68,7 @@ def load_sections(directory: Path, config: SiteConfig) -> list[Section]:
 ```
 
 > [!watch-out]
-> The order comes from the numbers in each section's front matter, not from `book/outline.md`. The builder never reads the outline to sort. Today nothing checks that the two agree, so they could drift apart. This is an open item in the Stage 0 TODO, and it is also why the site reads "next" in front-matter order and the index reads in outline order.
+> The order comes from the numbers in each section's front matter, not from `book/outline.md`. The builder never reads the outline to sort. *Revised 2026-12-20:* the build now checks that the two agree, and fails naming the file if a section's question matches no outline entry or its reading order disagrees with the outline's (see [How a session works](how-a-session-works.html)). When this page was first written, nothing checked this.
 
 ### The callouts
 
@@ -184,7 +184,7 @@ Then open `http://localhost:8000/book/` (needs Docker).
 
 **Expected (not yet observed):** the callouts have different colors in a browser, and `make serve` serves the page at that address. Opening this section shows a reviewed date, the question under the title, and no previous link, because this is the first section.
 
-**Break it on purpose:** copy this section to `book/scratch.md`, delete the `question:` line from its front matter, and run `make site`. Expected: the build stops with an error that names `book/scratch.md` and the field `'question'`, and no half-built site is published. Then restore the line but change the question text by one word: the build succeeds, but this section's entry on the book index no longer links to it, because a section counts as written only when its question matches the outline entry exactly. Delete `book/scratch.md` afterwards.
+**Break it on purpose:** copy this section to `book/scratch.md`, delete the `question:` line from its front matter, and run `make site`. Expected: the build stops with an error that names `book/scratch.md` and the field `'question'`, and no half-built site is published. Then restore the line but change the question text by one word. *Revised 2026-12-20:* the build now fails too, naming the file and saying the question matches no entry in `book/outline.md` (expected, not run by the Reporter); when this page was written, the build succeeded and the index entry simply lost its link. Delete `book/scratch.md` afterwards.
 
 ## Check yourself
 

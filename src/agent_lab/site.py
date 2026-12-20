@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import itertools
 import os
 import re
 import shutil
@@ -384,8 +385,12 @@ def load_outline(path: Path, sections: list[Section]) -> list[OutlineHeading]:
     A section is written when its `question` equals the entry's text without the
     " · planned" suffix. Lines that are not headings or entries (the title, intro
     paragraphs) are not part of the outline's structure and are skipped.
+
+    `sections` must be in reading order (as `load_sections` returns them); see
+    `check_sections_follow_outline` for what makes the build fail.
     """
     if not path.is_file():
+        check_sections_follow_outline([], sections, path)
         return []
     by_question = {section.question: section for section in sections}
     headings: list[OutlineHeading] = []
@@ -404,7 +409,42 @@ def load_outline(path: Path, sections: list[Section]) -> list[OutlineHeading]:
             entries.append(OutlineEntry(question, by_question.get(question)))
     if level or entries:
         headings.append(OutlineHeading(level, text, tuple(entries)))
+    questions = [entry.question for heading in headings for entry in heading.entries]
+    check_sections_follow_outline(questions, sections, path)
     return headings
+
+
+def check_sections_follow_outline(
+    questions: list[str], sections: list[Section], path: Path
+) -> None:
+    """Fail unless every section answers an outline entry, in the outline's order.
+
+    The outline is the plan and the front matter is where a section says it sits, so
+    the two can drift apart. Only the relative order is compared: the front matter's
+    (piece, chapter, order) numbers need not match the outline's headings, as long as
+    reading the sections in that order visits their entries from top to bottom.
+    `sections` must already be in reading order. Files are named relative to the
+    outline's folder, which is where `load_sections` found them.
+    """
+    first_index: dict[str, int] = {}
+    for index, question in enumerate(questions):
+        first_index.setdefault(question, index)
+
+    def file(section: Section) -> Path:
+        return path.parent / f"{section.slug}.md"
+
+    for section in sections:
+        if section.question not in first_index:
+            raise SiteError(
+                f"{file(section)}: question {section.question!r} matches no entry in {path}"
+            )
+    for earlier, later in itertools.pairwise(sections):
+        if first_index[earlier.question] > first_index[later.question]:
+            raise SiteError(
+                f"{file(earlier)} {earlier.position} comes before {file(later)} "
+                f"{later.position} in reading order, but {path} lists {later.question!r} "
+                f"before {earlier.question!r}; fix the front matter or the outline"
+            )
 
 
 def load_note(path: Path) -> Note:
@@ -431,6 +471,15 @@ def load_notes(directory: Path) -> list[Note]:
         return []
     notes = [load_note(path) for path in directory.glob("*.md") if path.name != "README.md"]
     return sorted(notes, key=lambda note: note.title.lower())
+
+
+def load_glossary(path: Path) -> Note | None:
+    """The book's glossary, or None when there is none (then no page links to it).
+
+    It is a plain note, not a section: it has no place in the reading order, and it goes
+    through the same escaping Markdown as every other page.
+    """
+    return load_note(path) if path.is_file() else None
 
 
 def compute_stats(posts: list[Post]) -> Stats:
@@ -480,6 +529,7 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
     concepts = load_notes(root / "documentation" / "concepts")
     book = load_sections(root / "book", config)
     outline = load_outline(root / "book" / "outline.md", book)
+    glossary = load_glossary(root / "book" / "glossary.md")
     stats = compute_stats(posts)
 
     templates = _environment()
@@ -487,12 +537,15 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
     _prepare_output(out)
 
     stale = [note for note in practices if note.is_stale(today)]
+    # The home page leads with the book. `book` is already in the outline's order, because
+    # load_outline fails the build otherwise; journal posts go to the log page instead.
     _write(
         out / "index.html",
         templates.get_template("index.html").render(
-            **common, posts=posts, stats=stats, stale=stale
+            **common, written=book, stats=stats, stale=stale
         ),
     )
+    _write(out / "log.html", templates.get_template("log.html").render(**common, posts=posts))
     for post in posts:
         _write(
             out / "posts" / f"{post.slug}.html",
@@ -527,14 +580,24 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
             templates.get_template("section.html").render(
                 **common,
                 section=chapter_section,
+                glossary=glossary,
                 previous=book[i - 1] if i > 0 else None,
                 next=book[i + 1] if i + 1 < len(book) else None,
             ),
         )
     _write(
         out / "book" / "index.html",
-        templates.get_template("book_index.html").render(**common, outline=outline),
+        templates.get_template("book_index.html").render(
+            **common, outline=outline, glossary=glossary
+        ),
     )
+    if glossary is not None:
+        _write(
+            out / "book" / "glossary.html",
+            templates.get_template("note.html").render(
+                **common, section="book", heading="Book", note=glossary
+            ),
+        )
     _write(out / "feed.xml", templates.get_template("feed.xml").render(**common, posts=posts))
     style = resources.files("agent_lab").joinpath("static/style.css").read_text()
     _write(out / "style.css", style)
