@@ -151,6 +151,26 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **What:** `make exercise` writes a `.claude/settings.json` into each new exercise folder, copied from a template. Put the template at `evals/graders/practice/exercise-settings.json`, which `evals/graders/**` in `AGENTS.md` already protects, so no change to `AGENTS.md` is needed. The template holds session-wide `permissions.deny` rules, with a placeholder (for example `{{LAB_DIR}}`) that `make exercise` fills with the lab's absolute path on the host: Read, Edit and Write of `//{{LAB_DIR}}/**`, and the same for the lab's transcript folder under `~/.claude/projects/`. The Builder of Task 1 drafts the content in its report; the orchestrator writes the file only after the human approves it. Until then, `make exercise` refuses to create an exercise folder, so no exercise starts without its guardrails.
 - **Why and evidence:** The decision calls this template a protected change. It belongs with the graders, not with the practice app: it is part of what makes a graded run fair, and a system that can loosen the rules on its own graded runs will eventually optimize those instead of the work (`AGENTS.md`, "Protected files"). The alternative, `practice/exercises/settings.template.json`, is not covered by any protected pattern today and would need an edit to `AGENTS.md`. Unverified here: the exact absolute-path syntax for deny rules, and whether a `Read` deny stops `cat` through Bash (the canary check above measures both).
 - **Status:** approved by the human in session (2026-12-21), as proposed: the template lives at `evals/graders/practice/exercise-settings.json`. The Builder drafts it; the orchestrator writes it.
+- **Draft (2026-12-21)**, by the Builder on `session/2026-12-21-practice-project-wiring`, for the human to approve. Not written to `evals/`; the orchestrator writes it after approval.
+
+  ```json
+  {
+    "permissions": {
+      "deny": [
+        "Read(//{{LAB_DIR}}/**)",
+        "Edit(//{{LAB_DIR}}/**)",
+        "Write(//{{LAB_DIR}}/**)",
+        "Read(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)",
+        "Edit(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)",
+        "Write(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)"
+      ]
+    }
+  }
+  ```
+
+  - Only the six required rules, nothing allowed and nothing else denied. `make exercise` fills `{{LAB_DIR}}` with the lab's absolute host path, which keeps its leading `/`, so the first three rules come out as `Read(///home/<user>/.../agent-lab/**)` (three slashes). **Open point for the human:** the Planner asked for `//{{LAB_DIR}}`; the test fixture in `tests/test_exercise.py` uses `/{{LAB_DIR}}`, which gives the two-slash form `//home/...` that the docs (from memory) describe as an absolute path. Whether Claude Code reads three slashes the same way is not known; changing the draft to `/{{LAB_DIR}}` would avoid the question. `{{LAB_PROJECT_KEY}}` is filled with the lab's folder name under `~/.claude/projects/` (for example `-home-<user>-projects-agent-lab`).
+  - Syntax, from memory of the Claude Code docs (`vendor-claim`, not checked in this session): `//path` is an absolute path, `~/path` is under the home folder, and a `Read` deny also applies to the Grep and Glob tools.
+  - Not covered, so unverified until the canary check: shell commands through Bash (`cat`, `grep`, `head`, `sed`, `less`, `cp`, `git -C <lab>`, `python -c "open(...)"`), which a `Read` deny may not stop; the `NotebookEdit` tool; symlinks or hard links into the lab made from the exercise folder; other copies of the lab (other clones, worktrees, the `/app` mount if a session runs in the container); `~/.claude/` outside the lab's project folder (for example `~/.claude/history.jsonl`; the lab's memory under `~/.claude/projects/<key>/memory/` is inside it and covered); and whether `project_key` derives the right key for paths with dots or underscores.
 
 ### 2026-12-20: A host folder for exercises, mounted into the container
 - **Proposed by:** planner
