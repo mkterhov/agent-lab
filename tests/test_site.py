@@ -306,8 +306,10 @@ def test_book_sections_render_in_outline_order_with_previous_and_next(book: Path
 def test_book_skips_outline_glossary_and_readme(book: Path) -> None:
     out = book / "site"
     build(book, out, TODAY, env={})
+    # glossary.html is the glossary page, not a section; the glossary tests check that.
     assert sorted(p.name for p in (out / "book").iterdir()) == [
         "context.html",
+        "glossary.html",
         "index.html",
         "loop.html",
         "reading.html",
@@ -538,6 +540,83 @@ def test_outline_rejects_sections_when_there_is_no_outline(lab: Path) -> None:
 def test_outline_of_the_real_repo_matches_its_sections(tmp_path: Path) -> None:
     build(ROOT, tmp_path / "site", TODAY, env={})
     assert (tmp_path / "site" / "book" / "how-to-read-this-book.html").exists()
+
+
+# --- Glossary --------------------------------------------------------------------------
+
+GLOSSARY = """\
+# Glossary
+
+Terms the book uses.
+
+- **Treeprocessor**: a step that runs on the parsed page tree.
+- **Callout**: a labelled blockquote.
+"""
+
+
+def _glossary_page(lab: Path) -> str:
+    out = lab / "site"
+    build(lab, out, TODAY, env={})
+    return (out / "book" / "glossary.html").read_text()
+
+
+def test_glossary_renders_to_its_own_page_with_its_terms(book: Path) -> None:
+    (book / "book" / "glossary.md").write_text(GLOSSARY)
+    page = _between(_glossary_page(book), "<main>", "</main>")
+    assert "<h1>Glossary</h1>" in page
+    assert "<strong>Treeprocessor</strong>: a step that runs on the parsed page tree." in page
+    assert "<strong>Callout</strong>: a labelled blockquote." in page
+    assert page.count("<h1>") == 1, "the '# Glossary' heading becomes the title, not a repeat"
+
+
+def test_glossary_is_not_loaded_as_a_section(book: Path) -> None:
+    (book / "book" / "glossary.md").write_text(GLOSSARY)
+    page = _glossary_page(book)
+    assert 'class="section-nav"' not in page
+    reading = (book / "site" / "book" / "reading.html").read_text()
+    assert _nav_link(reading, "next") == "/book/loop.html", "glossary is not in reading order"
+
+
+def test_glossary_escapes_script_and_strips_javascript_links(book: Path) -> None:
+    (book / "book" / "glossary.md").write_text(
+        f"# Glossary\n\n- **Evil**: {SCRIPT} and [a link](javascript:alert(1)).\n"
+    )
+    page = _glossary_page(book)
+    assert "<script" not in page
+    assert "&lt;script&gt;" in page
+    assert "javascript:" not in page
+    assert "a link" in page
+
+
+def test_glossary_is_linked_from_the_book_index(book: Path) -> None:
+    build(book, book / "site", TODAY, env={})
+    page = _between((book / "site" / "book" / "index.html").read_text(), "<main>", "</main>")
+    assert 'href="/book/glossary.html"' in page
+
+
+def test_glossary_is_linked_from_every_section_page(book: Path) -> None:
+    build(book, book / "site", TODAY, env={})
+    for slug in ("reading", "loop", "context"):
+        page = (book / "site" / "book" / f"{slug}.html").read_text()
+        assert 'href="/book/glossary.html"' in _between(page, "<main>", "</main>"), slug
+
+
+def test_glossary_missing_still_builds_without_a_glossary_link(book: Path) -> None:
+    (book / "book" / "glossary.md").unlink()
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    assert not (out / "book" / "glossary.html").exists()
+    for page in ("index.html", "reading.html", "loop.html", "context.html"):
+        assert "glossary.html" not in (out / "book" / page).read_text(), page
+
+
+def test_glossary_of_the_real_repo_renders(tmp_path: Path) -> None:
+    build(ROOT, tmp_path / "site", TODAY, env={})
+    page = (tmp_path / "site" / "book" / "glossary.html").read_text()
+    assert "<h1>Glossary</h1>" in page
+    assert "<strong>Treeprocessor</strong>" in page
+    index = (tmp_path / "site" / "book" / "index.html").read_text()
+    assert 'href="/book/glossary.html"' in index
 
 
 # --- Callouts --------------------------------------------------------------------------

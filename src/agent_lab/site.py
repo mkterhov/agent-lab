@@ -473,6 +473,15 @@ def load_notes(directory: Path) -> list[Note]:
     return sorted(notes, key=lambda note: note.title.lower())
 
 
+def load_glossary(path: Path) -> Note | None:
+    """The book's glossary, or None when there is none (then no page links to it).
+
+    It is a plain note, not a section: it has no place in the reading order, and it goes
+    through the same escaping Markdown as every other page.
+    """
+    return load_note(path) if path.is_file() else None
+
+
 def compute_stats(posts: list[Post]) -> Stats:
     return Stats(
         posts=len(posts),
@@ -520,6 +529,7 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
     concepts = load_notes(root / "documentation" / "concepts")
     book = load_sections(root / "book", config)
     outline = load_outline(root / "book" / "outline.md", book)
+    glossary = load_glossary(root / "book" / "glossary.md")
     stats = compute_stats(posts)
 
     templates = _environment()
@@ -567,14 +577,24 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
             templates.get_template("section.html").render(
                 **common,
                 section=chapter_section,
+                glossary=glossary,
                 previous=book[i - 1] if i > 0 else None,
                 next=book[i + 1] if i + 1 < len(book) else None,
             ),
         )
     _write(
         out / "book" / "index.html",
-        templates.get_template("book_index.html").render(**common, outline=outline),
+        templates.get_template("book_index.html").render(
+            **common, outline=outline, glossary=glossary
+        ),
     )
+    if glossary is not None:
+        _write(
+            out / "book" / "glossary.html",
+            templates.get_template("note.html").render(
+                **common, section="book", heading="Book", note=glossary
+            ),
+        )
     _write(out / "feed.xml", templates.get_template("feed.xml").render(**common, posts=posts))
     style = resources.files("agent_lab").joinpath("static/style.css").read_text()
     _write(out / "style.css", style)

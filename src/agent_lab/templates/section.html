@@ -8,6 +8,9 @@
   <p class="question">{{ section.question }}</p>
   {{ byline(section.authors) }}
   <div class="prose">{{ section.html|safe }}</div>
+  {% if glossary %}
+  <p class="glossary-link">New term? See the <a href="{{ base }}book/glossary.html">glossary</a>.</p>
+  {% endif %}
 </article>
 <nav class="section-nav">
   {% if previous %}<a class="prev" rel="prev" href="{{ base }}book/{{ previous.slug }}.html">&larr; {{ previous.title }}</a>{% else %}<span></span>{% endif %}
