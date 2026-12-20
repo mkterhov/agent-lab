@@ -8,6 +8,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     PATH=/opt/venv/bin:$PATH
 
+# git: `make exercise` reads an exercise's starting state from a commit.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git \
+ && rm -rf /var/lib/apt/lists/*
+
 RUN pip install --no-cache-dir uv \
  && groupadd --gid $GID app \
  && useradd --uid $UID --gid $GID --create-home app \

@@ -1,7 +1,7 @@
 COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm app
 
-.PHONY: init build lock sync shell test lint format typecheck check site serve
+.PHONY: init build lock sync shell test practice-test exercise lint format typecheck check site serve
 
 init:
 	@test -f .env || cp .env.example .env
@@ -24,6 +24,16 @@ shell:
 
 test:
 	$(RUN) uv run pytest $(ARGS)
+
+# The practice project has its own pytest.ini; running from practice/ makes it the rootdir.
+practice-test:
+	$(RUN) bash -c 'cd practice && uv run pytest $(ARGS)'
+
+# Restore practice/ to an exercise's starting state. Throws away all other changes there.
+# NAME is taken only from the command line: make would otherwise read the shell's
+# NAME variable, which WSL sets to the machine's hostname.
+exercise:
+	$(RUN) uv run python -m agent_lab.exercise $(if $(filter command line,$(origin NAME)),$(NAME))
 
 lint:
 	$(RUN) uv run ruff check .

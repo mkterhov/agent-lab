@@ -29,7 +29,7 @@ The book is a set of study notes, not a story. You are meant to come back to a s
 | II. Building your own dev agents | tools, the loop, evals, safety, plugging agents into other projects | agents build; you design and judge |
 | III. Agents in products | later | |
 
-Before the pieces comes the **front matter**: this section and the one about how a session works. Front matter has piece 0 and chapter 0, so it sorts first.
+Before the pieces comes the **front matter**: this section, the one about how a session works and the one about the practice project. Front matter has piece 0 and chapter 0, so it sorts first.
 
 You can open the outline on the site at `book/` (the "Book" link in the top bar). Written sections are links; the rest are marked "not written yet". The book grows one section per session, so most of the outline is still empty and that is normal.
 
