@@ -137,6 +137,23 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** The human approved the TODO on 2026-12-19, and the decision of 2026-12-20 changes what two of its items mean. Neither file is protected, but the planner doesn't rewrite a list the human approved without asking. The Reporter can apply this once the human agrees.
 - **Status:** open
 
+### 2026-12-21: Sessions run long; keep tasks to the plan and cap mutation runs
+- **Proposed by:** the orchestrator, after the human asked "why so long" in session 3 of 2026-12-20 (branch `day/2026-12-20-3`). The human asked for this to be kept: they have a long-term plan the session's ideas can feed.
+- **What:**
+  1. A task's brief to the Builder holds only what the Planner wrote. Extra ideas from the orchestrator go to the backlog, not into the brief.
+  2. Cap deliberate breakages (mutants): only the Evaluator runs them, at most five per task, aimed at the lines the docstrings make claims about. The Builder runs the tests, not a mutant sweep.
+  3. During a revision, run only the affected tests until the final `make check`.
+  4. Make tests that start subprocesses (pytest, git) cheaper, or mark them so they can be run on their own.
+  - Changes: `.claude/skills/day/SKILL.md`, `.claude/agents/builder.md`, `.claude/agents/evaluator.md` (protected).
+- **Why and evidence** (`reproduced-here`, git timestamps and agent durations from this session):
+  - The branch was created at 22:33 (+0400). The decision commit landed at 23:07. At 00:21 the session was in Task 2's revision, with Task 3, the section and the checks still to do (about another hour, estimated).
+  - Each task is four cold-started agent runs (Builder, Evaluator, Builder revision, Evaluator again), and each re-reads the decision, code and tests.
+  - Task 2's Builder took about 24 minutes and its Evaluator about 16. One `-k grade` run takes about 37 seconds because each test starts pytest and git, and the Evaluator ran 15 mutants (about 10 minutes of test runs alone); the Builder ran 13 more.
+  - The orchestrator widened Task 2: the Planner asked for skipped tests to count as not passed, and the brief added "defend against a cheating session" with a list of routes. That made it a security task, drove the revision (10 of 15 mutants survived on untested hardening), and matters for grading dev agents, not for the human practising.
+  - The mid-session redirect (research, decision, re-plan) took about 35 minutes. It was worth it, but it is not build time.
+  - What the cost bought: the mutants found real gaps both times (untested escaping in Task 1, untested hardening claims in Task 2). The proposal keeps them, smaller and targeted.
+- **Status:** open
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
