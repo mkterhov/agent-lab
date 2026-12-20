@@ -24,6 +24,13 @@ sources:
     kind: changelog
     url: https://github.com/anthropics/anthropic-sdk-python/releases
     topics: [api]
+  - id: claude-academy
+    name: Claude Academy (Anthropic's courses and tutorials)
+    kind: docs
+    url: https://academy.claude.com
+    via: claude-academy-connector   # read with the connector's tools, not WebFetch
+    topics: [harness, context, subagents, hooks, skills, mcp]
+    last_corpus: 846b03e8b115         # list_content product=code, 2026-12-20
   - id: mcp-spec
     name: Model Context Protocol
     kind: docs
