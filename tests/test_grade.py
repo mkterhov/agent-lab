@@ -1,4 +1,4 @@
-"""`make grade NAME=...` runs an exercise's hidden tests on a copy and prints the results.
+"""`agent_lab.grade` runs an exercise's hidden tests on a copy and prints the results.
 
 Every test builds a small exercise folder (a git repo whose first commit is the
 starting state, with a planted bug in `calc.add`) and a small answer key, both
@@ -250,11 +250,16 @@ def test_grade_ignores_the_folders_pytest_config_and_plugins(
 
 
 def test_grade_never_imports_the_folders_sitecustomize(
-    exercises: Path, keys: Path, tmp_path: Path
+    exercises: Path, keys: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # What this guards is `-I` ignoring PYTHONPATH (and the user site). The
+    # working directory alone can't do it: Python imports `sitecustomize` before
+    # it adds the working directory to sys.path. So PYTHONPATH points at the
+    # folder here, as a host or a session could set it.
     marker = tmp_path / "sitecustomize-ran"
     for module in ("sitecustomize.py", "usercustomize.py"):
         write(folder(exercises) / module, f"open({str(marker)!r}, 'w').close()\n")
+    monkeypatch.setenv("PYTHONPATH", str(folder(exercises)))
 
     grade(exercises, NAME, keys)
 
@@ -387,3 +392,149 @@ def test_grade_folder_without_its_own_git_fails(exercises: Path, keys: Path) -> 
 
     with pytest.raises(GradeError, match=r"no \.git folder"):
         grade(exercises, NAME, keys)
+
+
+def test_grade_all_passed_but_pytest_exit_code_non_zero_is_not_passed(
+    exercises: Path, keys: Path
+) -> None:
+    # The report says every test passed; only the exit code shows something went wrong.
+    exit_three = "import atexit, os\n\natexit.register(lambda: os._exit(3))\n"
+    write(folder(exercises) / "calc.py", exit_three + FIXED)
+
+    result = grade(exercises, NAME, keys)
+
+    assert not result.passed
+    assert "PASSED hidden.test_hidden::test_add_adds" in result.report
+    assert result.report.splitlines()[-1] == (
+        "grade: not passed, 1 of 1 hidden tests passed; pytest exited 3"
+    )
+
+
+def test_grade_key_whose_tests_collect_nothing_is_not_passed(exercises: Path, keys: Path) -> None:
+    write(folder(exercises) / "calc.py", FIXED)
+    write(keys / NAME / "test_hidden.py", "X = 1\n")
+
+    result = grade(exercises, NAME, keys)
+
+    assert not result.passed
+    assert result.report.splitlines()[-1] == (
+        "grade: not passed, 0 of 0 hidden tests passed; no hidden tests ran"
+    )
+
+
+@pytest.mark.parametrize("setting", ["core.fsmonitor", "core.hooksPath", "diff.external"])
+def test_grade_runs_no_program_the_folders_git_config_names(
+    exercises: Path, keys: Path, tmp_path: Path, setting: str
+) -> None:
+    # Each would run a program while grading takes the diff: fsmonitor on `add`
+    # and `diff`, a post-index-change hook on `add`, an external diff on `diff`.
+    marker = tmp_path / "program-ran"
+    program = tmp_path / "hooks/post-index-change"
+    write(program, f"#!/bin/sh\ntouch {marker}\n")
+    program.chmod(0o755)
+    value = str(program.parent) if setting == "core.hooksPath" else str(program)
+    write(folder(exercises) / "calc.py", FIXED)
+    git(folder(exercises), "config", setting, value)
+
+    report = grade(exercises, NAME, keys).report
+
+    assert not marker.exists()
+    assert "  | +    return a + b" in report
+
+
+def test_grade_diff_ignores_a_core_worktree_in_the_folders_git_config(
+    exercises: Path, keys: Path, tmp_path: Path
+) -> None:
+    # Unpinned, git would stage the empty folder and show every file as deleted.
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    write(folder(exercises) / "calc.py", FIXED)
+    git(folder(exercises), "config", "core.worktree", str(empty))
+
+    report = grade(exercises, NAME, keys).report
+
+    assert "  | +    return a + b" in report
+    assert "deleted file" not in report
+
+
+@pytest.mark.parametrize("variable", ["GIT_CONFIG_SYSTEM", "GIT_CONFIG_GLOBAL"])
+def test_grade_diff_format_ignores_the_hosts_git_config(
+    exercises: Path, keys: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str
+) -> None:
+    config = tmp_path / "host.gitconfig"
+    config.write_text("[diff]\n\tnoprefix = true\n")
+    monkeypatch.setenv(variable, str(config))
+    write(folder(exercises) / "calc.py", FIXED)
+
+    report = grade(exercises, NAME, keys).report
+
+    assert "  | diff --git a/calc.py b/calc.py" in report
+
+
+def test_grade_folder_whose_git_is_a_symlink_fails(
+    exercises: Path, keys: Path, tmp_path: Path
+) -> None:
+    # Followed, the link would make grading write `info/attributes` and the
+    # index into a git folder outside the exercise.
+    elsewhere = tmp_path / "elsewhere.git"
+    os.rename(folder(exercises) / ".git", elsewhere)
+    (folder(exercises) / ".git").symlink_to(elsewhere)
+    before = snapshot(elsewhere)
+
+    with pytest.raises(GradeError, match=r"no \.git folder"):
+        grade(exercises, NAME, keys)
+    assert snapshot(elsewhere) == before
+
+
+def test_grade_diff_shows_a_symlink_as_a_link_not_what_it_points_to(
+    exercises: Path, keys: Path, tmp_path: Path
+) -> None:
+    target = tmp_path / "outside.txt"
+    target.write_text("text from outside the folder\n")
+    write(folder(exercises) / "calc.py", FIXED)
+    (folder(exercises) / "link").symlink_to(target)
+    (folder(exercises) / "dangling").symlink_to(tmp_path / "missing")
+
+    report = grade(exercises, NAME, keys).report
+
+    assert "  | new file mode 120000" in report
+    assert f"  | +{target}" in report
+    assert "text from outside the folder" not in report
+
+
+def test_grade_history_with_two_first_commits_fails(exercises: Path, keys: Path) -> None:
+    # A second root merged in: which one is "the first commit" is ambiguous.
+    tree = git(folder(exercises), "rev-parse", "HEAD^{tree}")
+    other = git(folder(exercises), "commit-tree", tree, "-m", "another start")
+    merge = git(folder(exercises), "commit-tree", tree, "-p", "HEAD", "-p", other, "-m", "merge")
+    git(folder(exercises), "update-ref", "HEAD", merge)
+
+    with pytest.raises(GradeError, match="one first commit"):
+        grade(exercises, NAME, keys)
+
+
+def test_grade_timeout_kills_what_the_tests_started(
+    exercises: Path, keys: Path, tmp_path: Path
+) -> None:
+    # A child with its own stdio, so nothing waits for it: only killing the
+    # process group stops it. It beats for at most 10s, so a broken kill ends too.
+    beats = tmp_path / "beats"
+    child = (
+        "import time\n"
+        f"for _ in range(50):\n    open({str(beats)!r}, 'a').write('.')\n    time.sleep(0.2)\n"
+    )
+    write(
+        folder(exercises) / "calc.py",
+        "import subprocess, sys, time\n\n"
+        f"subprocess.Popen([sys.executable, '-c', {child!r}], stdin=subprocess.DEVNULL,"
+        " stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n\n\n"
+        "def add(a, b):\n    time.sleep(60)\n",
+    )
+
+    result = grade(exercises, NAME, keys, timeout=5)
+
+    assert "timeout" in result.report.splitlines()[-1]
+    assert beats.exists()  # the child did start
+    count = len(beats.read_text())
+    time.sleep(1)
+    assert len(beats.read_text()) == count

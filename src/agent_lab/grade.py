@@ -1,4 +1,5 @@
-"""Grade a finished exercise with its hidden tests: `make grade NAME=<nn-slug>`.
+"""Grade a finished exercise with its hidden tests (`python -m agent_lab.grade`; a
+`make grade` target comes in Task 3).
 
 An exercise folder (made by `make exercise`) is a git repo whose first commit is
 the starting state. Its answer key is a folder `<key-root>/<nn-slug>/` holding
@@ -17,26 +18,36 @@ are run and counted*, which it controls when grading starts:
   `conftest.py` written here (`-c`, `--rootdir`, `--confcutdir`), so the
   folder's `conftest.py`, `pytest.ini`, `pyproject.toml`, `tox.ini`,
   `setup.cfg` and `-p` plugins are never loaded;
-- Python runs isolated (`-I`) from a working directory that is not on
-  `sys.path`, so the folder's `sitecustomize.py` is never imported, and
+- Python runs isolated (`-I`), so neither `PYTHONPATH` nor the user site can
+  put the folder on `sys.path` early enough for its `sitecustomize.py` to be
+  imported (Python imports it before it adds the working directory), and
   `PYTEST_*` variables and plugin autoloading are switched off;
 - the folder goes at the *end* of `sys.path`, so a module there can't shadow
   the standard library or an installed package that a hidden test imports;
 - results come from a JUnit XML report written outside the copied folder, and a
   test passes only if the report says it passed *and* pytest exited 0. Skipped,
   xfailed, errored and missing results, a crash and a timeout are not passed;
-- the diff is taken before any graded code runs, with the copy's git hooks,
-  filters, external diff tools and text conversions off;
+- the diff is taken before any graded code runs, from a copy whose `.git` is a
+  real folder (copied with its symlinks as links) with exactly one first
+  commit, with git pinned to that copy, the system and global git config
+  ignored, and the copy's hooks, fsmonitor, filters and external diff tools
+  off. `--no-textconv` is belt and braces: the `!diff` attribute written into
+  the copy already stops any diff driver, so no text conversion can be chosen;
 - everything printed that the folder controls (pytest's output, failure text,
   the diff) is indented with `  | `, so it can't pass for this module's lines.
   The last line is always the verdict.
 
 Not defended: code that runs during the tests can do what any Python can. It
 can patch pytest from inside, find the report's path and write a fake one, then
-exit before pytest does; read the key; exhaust memory or disk. A session that
-rewrote its git history (amending the first commit) or nested a git repo in its
-folder hides that part of the diff. Those need a sandbox or the lab's own copy
-of the starting state, not a script.
+exit before pytest does; read the key; exhaust memory or disk. The fake report
+is not hypothetical: the Evaluator of Task 2 forged one and got a pass. The
+defense, under this threat model, is that the forging code is in the diff,
+which is taken before any graded code runs. So whoever reads a grade must read
+the diff, not only the verdict line.
+
+Also not defended: a session that rewrote its git history (amending the first
+commit) or nested a git repo in its folder hides that part of the diff. Those
+need a sandbox or the lab's own copy of the starting state, not a script.
 """
 
 import argparse
@@ -88,7 +99,8 @@ def _git(work: Path, *args: str) -> str:
         **os.environ,
         "GIT_DIR": str(work / ".git"),
         "GIT_WORK_TREE": str(work),
-        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_NOSYSTEM": "1",  # the host's git config can't change the diff
+        "GIT_CONFIG_GLOBAL": "/dev/null",
     }
     result = subprocess.run(
         ["git", *GIT_SAFE, *args], cwd=work, env=env, capture_output=True, check=False
