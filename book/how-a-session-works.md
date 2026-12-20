@@ -15,7 +15,7 @@ How does a session in this lab work, and who does what?
 
 ## Where it fits
 
-This is the second and last section of the front matter. [How do I read this book?](how-to-read-this-book.html) explained how to use the pages; this one explains the machinery that writes them, so you can judge how far to trust a page and so you can copy the design for your own dev agents. It builds on nothing else. Piece I (using Claude Code) comes next, and from there each section is either built by agents or made from an exercise you do. Piece II returns to this design when it asks what a dev agent should be allowed to do (chapter 10, "Making it safe").
+This is the second of the three front-matter sections; [The practice project](the-practice-project.html) follows. [How do I read this book?](how-to-read-this-book.html) explained how to use the pages; this one explains the machinery that writes them, so you can judge how far to trust a page and so you can copy the design for your own dev agents. It builds on nothing else. Piece I (using Claude Code) comes next, and from there each section is either built by agents or made from an exercise you do. Piece II returns to this design when it asks what a dev agent should be allowed to do (chapter 10, "Making it safe").
 
 The worked example throughout is the session that wrote this page, 2026-12-20, branch `day/2026-12-20`.
 

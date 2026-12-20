@@ -24,4 +24,17 @@ Terms the book uses, with where they first appear.
 - **Protected file**: a file agents may not change without the human's approval (for example `AGENTS.md` and `.claude/agents/**`). The full list is in [How a session works](how-a-session-works.html).
 - **Proposal**: an agent's written request to change a protected file, with what, why and evidence, in `documentation/backlog.md`. The human decides.
 - **Prompt injection**: text inside content a model reads (a web page, a code comment) that tries to give the model orders. The reason the web reader and the code editor are separate roles.
+- **Practice project**: `practice/`, a small realistic app (an expense splitter) that exercises are planted in. Not one of the human's real projects. See [The practice project](the-practice-project.html).
+- **Exercise**: a task on the practice project, in `practice/exercises/<nn-slug>/`, with a brief and a `start` file.
+- **Brief**: an exercise's `README.md`: what to do and what done looks like. Readable by the session doing the exercise.
+- **Answer key**: what an exercise's planted problem is and how to grade a fix; kept under `evals/datasets/practice/`, out of the session's reach, and protected.
+- **Starting state**: the `practice/` tree in the commit named by an exercise's `start` file; `make exercise NAME=<nn-slug>` restores it.
+- **Invariant**: a fact that must always be true and can be checked exactly, such as "the parts of a split add up to the whole" or "balances sum to zero".
+- **Largest remainder method**: a way to split an amount in whole cents: round each part down, then give the lost cents one each to the parts that lost the most.
+- **Settle-up plan**: a short list of payments that brings every member's balance to zero. Here a greedy plan, not always the shortest.
+- **Rootdir**: the folder pytest treats as the project's top; a `pytest.ini` in `practice/` makes it the rootdir so the lab's settings do not apply.
+- **Walled off**: kept apart in both directions so neither side depends on the other; here, `practice/` and the lab's code, tests and linter.
+- **Shallow clone**: a git clone with only recent history; it may lack the commit an exercise starts from.
+- **Mutation testing** (by hand here): change the code a little on purpose and check that a test fails. A change no test notices is a survivor and shows a weak test.
+- **Audit hook**: a Python hook (`sys.addaudithook`) that sees events such as file opens; used in a test to prove the code never touches `evals/`.
 - **Tool restriction**: removing a tool from an agent's `tools:` list, so it cannot do something however it is instructed. Compare an instruction, which holds only while the model follows it.

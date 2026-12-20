@@ -6,6 +6,7 @@ Approved by the human (2026-12-19). The Planner picks the next unwritten section
 
 - How do I read this book?
 - How does a session in this lab work, and who does what?
+- What is the practice project, and how do I start an exercise?
 
 ## Piece I: Using Claude Code expertly
 
