@@ -29,12 +29,13 @@ replaced when asked, because it holds the human's work.
 import argparse
 import io
 import json
+import posixpath
 import re
 import shutil
 import subprocess
 import tarfile
 import tempfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 PRACTICE = "practice"
 EXERCISES = "exercises"
@@ -48,6 +49,8 @@ NAME_PATTERN = re.compile(r"\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*")
 # The new repo's one commit. A fixed identity, so it works without a git config.
 GIT_IDENTITY = ("-c", "user.name=Agent Lab", "-c", "user.email=agent-lab@localhost")
 GIT_QUIET = ("-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null")
+# Characters that would change what a permission rule like `Read(/<path>/**)` means.
+RULE_CHARACTERS = set("()*?[]")
 
 
 class ExerciseError(Exception):
@@ -113,6 +116,31 @@ def _settings(template: Path, lab_dir: str) -> str:
     return text
 
 
+def _host_path(lab_dir: str) -> str:
+    """The lab's host path in the one form the deny rules can use, or an error.
+
+    A trailing slash is dropped (it would give `Read(//lab//**)`). Anything else
+    that is not already plain is refused rather than rewritten: `..` or `.`
+    segments, doubled slashes, a newline, and the characters that are pattern
+    syntax in a permission rule. A rule that silently matched another path would
+    leave the lab open.
+    """
+    path = lab_dir.rstrip("/")
+    if not path.startswith("/") or "\n" in path:
+        raise ExerciseError(f"the lab's host path must be absolute, not {lab_dir!r}")
+    if posixpath.normpath(path) != path or path.startswith("//"):
+        raise ExerciseError(
+            f"the lab's host path must be plain (no '..', '.' or '//'), not {lab_dir!r}"
+        )
+    found = sorted(RULE_CHARACTERS & set(path))
+    if found:
+        raise ExerciseError(
+            f"the lab's host path can't hold {' '.join(found)} (they change what a "
+            f"permission rule matches): {lab_dir!r}"
+        )
+    return path
+
+
 def _inside(path: Path, folder: Path) -> bool:
     return path == folder or path.is_relative_to(folder)
 
@@ -138,8 +166,22 @@ def _export(root: Path, commit: str, into: Path) -> Path:
 
 def _commit_starting_state(folder: Path) -> None:
     _git(folder, "init", "-q", "-b", "main")
-    _git(folder, "add", "-A")
+    _git(folder, "add", "-A", "--force")  # no .gitignore or global excludes drop a file
     _git(folder, *GIT_IDENTITY, *GIT_QUIET, "commit", "-q", "-m", "Starting state")
+
+
+def _move_into_place(folder: Path, dest: Path, old: Path) -> None:
+    """Put the new folder at dest. An old folder there goes to `old` (in scratch,
+    deleted afterwards) and comes back if the move fails, because it holds the
+    human's work."""
+    if dest.exists() or dest.is_symlink():
+        dest.rename(old)
+    try:
+        folder.rename(dest)
+    except OSError as error:
+        if old.exists() or old.is_symlink():
+            old.rename(dest)
+        raise ExerciseError(f"could not move the new folder to {dest}: {error}") from None
 
 
 def create(
@@ -164,8 +206,7 @@ def create(
             f"settings template {template} is missing. It holds the deny rules that keep "
             "an exercise session out of the lab, and the human must approve it first"
         )
-    if not PurePosixPath(lab_dir).is_absolute() or "\n" in lab_dir:
-        raise ExerciseError(f"the lab's host path must be absolute, not {lab_dir!r}")
+    lab_dir = _host_path(lab_dir)
     if into is None:
         raise ExerciseError("no folder given for exercises (--into)")
     settings = _settings(template, lab_dir)
@@ -189,9 +230,7 @@ def create(
         (folder / SETTINGS).parent.mkdir()
         (folder / SETTINGS).write_text(settings)
         _commit_starting_state(folder)
-        if dest.exists() or dest.is_symlink():
-            dest.rename(scratch / "replaced")
-        folder.rename(dest)
+        _move_into_place(folder, dest, scratch / "replaced")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     return dest

@@ -17,13 +17,22 @@ fix) is kept out of this folder, under `evals/datasets/practice/`.
 
 ## Starting an exercise
 
-From the repository root:
+The command will be, from the repository root:
 
 ```bash
 make exercise NAME=01-vague-bug
 ```
 
-This creates the exercise's own folder **outside the lab checkout** (see the
+**Not wired up yet.** The `make` target doesn't pass the folder for exercises
+(`--into`) or the lab's host path (`--lab-dir`), and the Docker mount for that
+folder isn't there either; both come in a later task. Until then, the command
+works only when called directly, with both given:
+
+```bash
+python -m agent_lab.exercise 01-vague-bug --into <folder outside the lab> --lab-dir <the lab's path on the host>
+```
+
+It creates the exercise's own folder **outside the lab checkout** (see the
 decision `documentation/decisions/2026-12-20-exercises-run-outside-the-lab.md`).
 You start Claude Code there, not in the lab. The folder holds:
 
@@ -38,16 +47,20 @@ You start Claude Code there, not in the lab. The folder holds:
 
 Everything is checked before anything is written. These fail and write
 nothing: an unknown name (it lists the exercises that exist), a missing
-template, a start commit this clone doesn't have, and a destination inside the
-lab checkout. The command reads only git objects and the brief from the lab,
-and nothing under `evals/` except the template.
+template, a start commit this clone doesn't have, a destination inside the
+lab checkout, and a lab path that would change what the deny rules match (`..`,
+`.` or `//` in it, or any of `( ) * ? [ ]`; a trailing slash is dropped). The
+command reads only git objects and the brief from the lab, and nothing under
+`evals/` except the template.
 
-**Until the human approves the settings template, `make exercise` fails** and
+**Until the human approves the settings template, the command fails** and
 names the missing file, so no exercise starts without its guardrails.
 
 **Your work in an exercise folder is kept.** If the folder already exists, the
 command fails and leaves it alone. Starting over (the `--replace` flag of
-`python -m agent_lab.exercise`) throws the old folder away, edits and all.
+`python -m agent_lab.exercise`) throws the old folder away, edits and all, but
+only once the new one is ready: if moving it into place fails, the old folder
+is put back.
 
 ## Adding an exercise
 

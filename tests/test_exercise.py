@@ -39,7 +39,15 @@ TEMPLATE_TEXT = """{
 
 def git(root: Path, *args: str) -> str:
     result = subprocess.run(
-        ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        # Hooks and signing off, so a host's git config can't change what the tests see.
+        [
+            "git",
+            "-C",
+            str(root),
+            *("-c", "user.name=t", "-c", "user.email=t@t"),
+            *("-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"),
+            *args,
+        ],
         check=True,
         capture_output=True,
         text=True,
@@ -231,6 +239,50 @@ def test_exercise_settings_are_the_template_with_the_lab_path(repo: Path, into: 
     assert "{{" not in text
 
 
+def test_exercise_settings_escape_quotes_and_backslashes_in_the_lab_path(
+    repo: Path, into: Path
+) -> None:
+    lab_dir = '/home/u/my "lab" dir\\x'
+
+    dest = create(repo, NAME, into, template(repo), lab_dir)
+
+    deny = json.loads((dest / ".claude/settings.json").read_text())["permissions"]["deny"]
+    assert f"Read(/{lab_dir}/**)" in deny
+    assert f"Edit(/{lab_dir}/**)" in deny
+    assert "Read(~/.claude/projects/-home-u-my--lab--dir-x/**)" in deny
+
+
+def test_exercise_lab_path_trailing_slash_is_dropped(repo: Path, into: Path) -> None:
+    dest = create(repo, NAME, into, template(repo), HOST_LAB + "//")
+
+    assert (dest / ".claude/settings.json").read_text() == expected_settings()
+
+
+@pytest.mark.parametrize(
+    "lab_dir",
+    [
+        "/home/a/../../etc",
+        "/home/a/./lab",
+        "/home/a//lab",
+        "//home/a/lab",
+        "/home/a/lab\nx",
+        "/home/a/(lab)",
+        "/home/a/lab*",
+        "/home/a/lab?",
+        "/home/a/[lab]",
+        "/",
+    ],
+)
+def test_exercise_lab_path_that_would_change_the_rules_fails_before_writing(
+    repo: Path, into: Path, tmp_path: Path, lab_dir: str
+) -> None:
+    before = snapshot(tmp_path)
+
+    with pytest.raises(ExerciseError, match="the lab's host path"):
+        create(repo, NAME, into, template(repo), lab_dir)
+    assert snapshot(tmp_path) == before
+
+
 def test_exercise_settings_that_are_not_json_fail_before_writing(
     repo: Path, into: Path, tmp_path: Path
 ) -> None:
@@ -265,6 +317,40 @@ def test_exercise_replace_starts_the_folder_over(repo: Path, into: Path) -> None
     assert not (dest / "notes.txt").exists()
     assert git(dest, "rev-list", "--count", "HEAD") == "1"
     assert sorted(p.name for p in into.iterdir()) == [NAME]  # no scratch folder left behind
+
+
+def test_exercise_replace_keeps_the_old_folder_if_the_move_fails(
+    repo: Path, into: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dest = make(repo, into)
+    write(dest / "app/core.py", "the human's work\n")
+    rename = Path.rename
+
+    def failing_rename(self: Path, target: Any) -> Path:
+        if Path(target) == dest and self.name == "practice":  # the new folder moving in
+            raise OSError("simulated failure")
+        return rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", failing_rename)
+
+    with pytest.raises(ExerciseError, match="could not move"):
+        make(repo, into, replace=True)
+    assert (dest / "app/core.py").read_text() == "the human's work\n"
+    assert sorted(p.name for p in into.iterdir()) == [NAME]  # no scratch folder left behind
+
+
+def test_exercise_keeps_tracked_files_that_a_gitignore_matches(repo: Path, into: Path) -> None:
+    write(repo / "practice/.gitignore", "*.log\n")
+    write(repo / "practice/app/fixture.log", "tracked anyway\n")
+    git(repo, "add", "--force", "practice/.gitignore", "practice/app/fixture.log")
+    git(repo, "commit", "-q", "-m", "a tracked file that .gitignore matches")
+    write(repo / f"practice/exercises/{NAME}/start", git(repo, "rev-parse", "HEAD") + "\n")
+
+    dest = make(repo, into)
+
+    assert (dest / "app/fixture.log").read_text() == "tracked anyway\n"
+    assert "app/fixture.log" in git(dest, "ls-files").splitlines()
+    assert git(dest, "status", "--porcelain", "--ignored") == ""
 
 
 @pytest.mark.parametrize("where", ["lab", "lab/practice", "host-lab/sub", "around-lab"])
