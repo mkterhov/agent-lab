@@ -4,8 +4,8 @@ Approved by the human (2026-12-19). The Planner picks the next unwritten section
 
 ## Front matter (Stage 0)
 
-- How do I read this book? · planned
-- How does a session in this lab work, and who does what? · planned
+- How do I read this book?
+- How does a session in this lab work, and who does what?
 
 ## Piece I: Using Claude Code expertly
 
