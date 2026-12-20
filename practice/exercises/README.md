@@ -17,20 +17,27 @@ fix) is kept out of this folder, under `evals/datasets/practice/`.
 
 ## Starting an exercise
 
-The command will be, from the repository root:
+From the repository root:
 
 ```bash
 make exercise NAME=01-vague-bug
 ```
 
-**Not wired up yet.** The `make` target doesn't pass the folder for exercises
-(`--into`) or the lab's host path (`--lab-dir`), and the Docker mount for that
-folder isn't there either; both come in a later task. Until then, the command
-works only when called directly, with both given:
+The exercise folders live on your machine in `~/agent-lab-practice/`, or in
+the folder you name in the `LAB_PRACTICE_DIR` environment variable. Set it in
+your shell or on the `make` command line; a value in `.env` is not used, because
+the Makefile creates the folder before Docker starts (Docker would otherwise
+create a missing one as root) and passes its own value on to Compose. Docker
+mounts it at `/exercises` in the container; the target passes that as `--into`,
+and the lab's path on your machine as `--lab-dir`. When you are done:
 
 ```bash
-python -m agent_lab.exercise 01-vague-bug --into <folder outside the lab> --lab-dir <the lab's path on the host>
+make grade NAME=01-vague-bug
 ```
+
+runs the exercise's hidden tests on your folder. `NAME` is read only from the
+`make` command line and reaches the command as one argument, never as shell
+text, so an odd value fails as an unknown exercise and runs nothing.
 
 It creates the exercise's own folder **outside the lab checkout** (see the
 decision `documentation/decisions/2026-12-20-exercises-run-outside-the-lab.md`).
