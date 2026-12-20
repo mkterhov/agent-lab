@@ -87,6 +87,12 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** Stage 0 TODO "Human task: approve `practice/.claude/settings.json`" and `documentation/stages/stage-00-ground.md` ("A deny rule in `practice/.claude/settings.json` is the planned mechanism"). Settings files are protected, so the Builder can't write it. The TODO's read check (a session in `practice/` can't read an answer key) can only run after this exists. No answer keys exist yet, so there is no urgency before exercise 01.
 - **Status:** open
 
+### 2026-12-20: Say the goal and the plan in plain words during /day
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **What:** `.claude/skills/day/SKILL.md` gets a "Talking to the human" section: a session card after the Planner (goal, why this now, numbered plan with how we'll know each task worked, the human's part), a who/what/why line before each step, a one-line result after it, a ✓/→/· checklist kept visible, purpose before details. It replaces "Keep the human informed with one line per step", and step 1.4 now shows the session card.
+- **Why and evidence:** During `day/2026-12-20-2` the human said they had "no clue most of the time what the goals are": the updates named agents and test counts (for example "the Evaluator is checking … 67 practice tests") but never the session's goal or plan. The skill's only rule on this was one line per step.
+- **Status:** approved by the human in session (2026-12-20); applied on `claude/intelligent-heisenberg-ld90r7`.
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
