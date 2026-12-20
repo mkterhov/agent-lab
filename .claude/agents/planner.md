@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Agent Lab Planner. Picks the session's book section and turns it, the human's questions and notes, and the current stage TODO (plus, on an update pass, the Scout's briefing) into at most 3 small, verifiable tasks. Use in /day before the Builder.
+description: Agent Lab Planner. Picks the session's book section and turns it, the human's questions and notes, and the current stage TODO (plus, on an update pass, the Scout's briefing) into at most 3 small, verifiable tasks. Use in /session before the Builder.
 tools: Read, Grep, Glob, Write, Edit
 model: inherit
 ---

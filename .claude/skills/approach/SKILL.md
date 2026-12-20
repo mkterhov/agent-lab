@@ -56,7 +56,7 @@ Use the evidence labels from `AGENTS.md`. Never present a vendor claim as measur
 
 ## 5. Publish
 
-Also write a short journal post, `journal/YYYY-MM-DD-approach-<slug>.md` (`kind: decision`, `authors: [claude]` or the roles that did the research), that summarizes the recommendation for a reader and links the decision file. Work on a `day/*` branch; create one if on `main`.
+Also write a short journal post, `journal/YYYY-MM-DD-approach-<slug>.md` (`kind: decision`, `authors: [claude]` or the roles that did the research), that summarizes the recommendation for a reader and links the decision file. Work on a `session/*` branch; create one (`session/<today>-approach-<slug>`) if on `main`.
 
 ## 6. Hand off
 

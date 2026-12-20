@@ -5,7 +5,7 @@ chapter: 0
 order: 2
 question: "How does a session in this lab work, and who does what?"
 as_of: 2026-12-20
-revised: [2026-12-20]
+revised: [2026-12-20, 2026-12-21]
 authors: [reporter]
 ---
 
@@ -23,10 +23,13 @@ The worked example throughout is the session that wrote this page, 2026-12-20, b
 
 ### One session, one section
 
-You start a session with `/day`. It does one thing: it writes one book section. You can run several a day. Every session has the same skeleton, defined in `.claude/skills/day/SKILL.md`:
+You start a session with `/session`. It does one thing: it writes one book section. You can run several a day. Every session has the same skeleton, defined in `.claude/skills/session/SKILL.md`:
 
-1. **Prepare.** A branch `day/YYYY-MM-DD` is cut from a clean `main`. Nothing is ever done on `main` directly.
-2. **Plan.** The Planner picks the section and at most three tasks.
+> [!note]
+> Until 2026-12-21 this command was called `/day`, and its branches `day/YYYY-MM-DD`. It was renamed because you can run several sessions a day, so "day" named the wrong unit. Branches from before the rename keep their `day/...` names.
+
+1. **Prepare.** The session starts from a clean, up-to-date `main`. Nothing is ever done on `main` directly.
+2. **Plan.** The Planner picks the section and at most three tasks. Right after it, the branch `session/YYYY-MM-DD-<slug>` is created from `main`. It is created here and not in Prepare because the slug names the section the Planner picked.
 3. **Do the work.** What happens here depends on the session type (next part).
 4. **Report.** The Reporter writes the section and a session log.
 5. **Publish locally.** `make site`, then `make check`, then a commit on the branch.
@@ -71,7 +74,7 @@ This part changed during the session. It was first written when the files on dis
 
 There are two ways to keep an agent from doing something. A **tool restriction** removes the tool, so the agent cannot do it however it is instructed. An **instruction** tells the agent not to; it holds only as long as the model follows it. Reading the five front-matter `tools:` lines:
 
-- **Enforced by tools:** only the Scout has `WebSearch` and `WebFetch`. No other role can use the web tools. The Scout now has no `Write`, `Edit` or `Bash`, so the role that reads the web cannot change any file. It returns the briefing, the `seen.jsonl` lines and the `sources.yaml` changes as text, and `/day` and `/brief` tell the orchestrator to write them verbatim and to reject a path outside `journal/*-briefing*.md`. The Planner and the Reporter have no `Bash`, so they cannot run commands.
+- **Enforced by tools:** only the Scout has `WebSearch` and `WebFetch`. No other role can use the web tools. The Scout now has no `Write`, `Edit` or `Bash`, so the role that reads the web cannot change any file. It returns the briefing, the `seen.jsonl` lines and the `sources.yaml` changes as text, and `/session` (then called `/day`) and `/brief` tell the orchestrator to write them verbatim and to reject a path outside `journal/*-briefing*.md`. The Planner and the Reporter have no `Bash`, so they cannot run commands.
 - **A speed bump, not a wall:** the Builder has `Bash`, and "never reads the web" was an instruction. `.claude/settings.local.json` now denies `Bash(curl:*)` and `Bash(wget:*)`. A Python or `uv` command run through `Bash` can still reach the network. Running Builder commands in a container with no network would close that; it has not been done.
 - **Still only a promise:** the Planner and the Reporter are meant not to edit code but have `Write` and `Edit`. The Evaluator "can't edit anything" is also a convention: it has no `Edit` or `Write`, but `Bash` can write files. `/approach` starts research subagents of the general-purpose kind, which have web and edit tools; that boundary is instruction-only too.
 
@@ -108,7 +111,7 @@ This protects the files you said agents must not change on their own, but only a
 
 ### The approval rules
 
-Agents may commit on `day/*` branches, one commit per task, with the task and its evidence in the message. They may not merge into `main`, push, force anything, rewrite history or delete a branch without your approval. Merges use `git merge --no-ff`, so every session stays visible as one merge commit.
+Agents may commit on `session/*` branches, one commit per task, with the task and its evidence in the message. They may not merge into `main`, push, force anything, rewrite history or delete a branch without your approval. Merges use `git merge --no-ff`, so every session stays visible as one merge commit.
 
 Some files need your approval to change at all (the **protected files**): `AGENTS.md`, `.claude/agents/**`, `.claude/skills/**`, `.claude/settings*.json`, the eval datasets and graders and the practice project's answer key, the `authors` keys in `site.yaml`, and anything you wrote (posts with a human author, `> [!your-note]` callouts, your questions). An agent that wants one of these changed writes a **proposal** in `documentation/backlog.md` and in its session log. The reasoning is in `AGENTS.md`: a system that can rewrite its own rules, its own grader or its own answer key will eventually optimise those instead of the work.
 

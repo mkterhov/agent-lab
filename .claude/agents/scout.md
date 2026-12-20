@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Agent Lab Scout. Reads the web for what changed on the current roadmap stage's topics since the stage started, and writes the briefing post for that stage's update pass. Use in /day only on an update pass, or for /brief.
+description: Agent Lab Scout. Reads the web for what changed on the current roadmap stage's topics since the stage started, and writes the briefing post for that stage's update pass. Use in /session only on an update pass, or for /brief.
 tools: Read, Grep, Glob, WebSearch, WebFetch, mcp__15e009f6-7f2b-4bb2-b84a-757686d9e2a0__search_academy, mcp__15e009f6-7f2b-4bb2-b84a-757686d9e2a0__list_content, mcp__15e009f6-7f2b-4bb2-b84a-757686d9e2a0__get_content
 model: sonnet
 ---

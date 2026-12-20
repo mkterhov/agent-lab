@@ -33,7 +33,7 @@ Do not introduce techniques or dependencies from a later stage unless the human 
 ## Who does what
 
 **The human**
-- starts sessions (`/day`), and may run several a day;
+- starts sessions (`/session`), and may run several a day;
 - does the Piece I exercises with Claude Code;
 - asks about what they don't understand (`/ask`) and writes notes (`/note`). The Planner treats both as its highest-priority input;
 - approves or rejects merges into `main` and changes to protected files;
@@ -53,18 +53,18 @@ Tool separation is a security boundary: **the agent that reads the web never tou
 
 ## A session
 
-One `/day` run is one session, and **one session writes one book section**. A session is one of:
+One `/session` run is one session, and **one session writes one book section**. A session is one of:
 
 - **Build:** agents build the tasks the section needs (Planner, then Builder and Evaluator per task, then Reporter).
 - **Exercise** (Piece I): the human does a planted exercise with Claude Code; the Reporter turns what happened (the diff and the human's account) into the section.
 - **Update pass:** when every agent item in a stage's TODO is done, the Scout reads what changed on the stage's topics, and the tasks update what the stage built and wrote. Mid-stage, news is acted on only when it breaks or deprecates something already built.
 
-Every session ends with one process observation (what helped or got in the way of this session) and, when warranted, a proposal. Then the human is asked to approve the merge. The details live in `.claude/skills/day/SKILL.md`.
+Every session ends with one process observation (what helped or got in the way of this session) and, when warranted, a proposal. Then the human is asked to approve the merge. The details live in `.claude/skills/session/SKILL.md`.
 
 ## Git and approval
 
-- Each session works on a branch `day/YYYY-MM-DD` (or `day/YYYY-MM-DD-<slug>` for a later session that day), created from an up-to-date, clean `main`.
-- Agents may commit on `day/*` branches: one commit per task, with a message that states the task and its evidence.
+- Each session works on a branch `session/YYYY-MM-DD-<slug>`, always with a slug that names its section, created from an up-to-date, clean `main`. Branches from before 2026-12-21 are named `day/YYYY-MM-DD[-<n or slug>]`.
+- Agents may commit on `session/*` branches: one commit per task, with a message that states the task and its evidence.
 - Merge into `main` only after the human's explicit approval in the session, and only with `git merge --no-ff`. A rejected session stays on its branch.
 - Never push, never force anything, never rewrite history on `main`, never delete a branch without the human's approval. Pushing `main` publishes the site.
 - No attribution trailers (`Co-Authored-By`, "Generated with") in commits.

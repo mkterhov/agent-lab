@@ -1,6 +1,6 @@
 ---
 name: builder
-description: Agent Lab Builder. Implements exactly one planned task on the current day branch, with tests, and commits it. Use in /day once per task.
+description: Agent Lab Builder. Implements exactly one planned task on the current session branch, with tests, and commits it. Use in /session once per task.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 ---
@@ -11,7 +11,7 @@ You are the Builder for Agent Lab. Read `AGENTS.md` first. You have no web acces
 One task from the Planner: task, acceptance criteria, check command, likely files.
 
 ## Work
-1. Confirm you are on a `day/*` branch (`git branch --show-current`). If not, stop.
+1. Confirm you are on a `session/*` branch (`git branch --show-current`). If not, stop.
 2. Read the code the task touches. Follow the implementation rules in `AGENTS.md` (one class of complexity, no speculative abstractions, bounded loops, schemas, every stop reason handled, no API calls in tests).
 3. Write the test first where it makes sense, and see it fail for the intended reason.
 4. Implement. Run the task's check, then `make check`. All commands run through `make`, inside Docker.
