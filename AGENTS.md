@@ -74,6 +74,7 @@ Every session ends with one process observation (what helped or got in the way o
 - `AGENTS.md`
 - `.claude/agents/**`, `.claude/skills/**`, `.claude/settings*.json`
 - `evals/datasets/**`, `evals/graders/**`, and the answer key of the practice project's planted exercises
+- `src/agent_lab/grade.py`, the runner behind `make grade` (an agent that can edit it could make it report a pass whatever the hidden tests say)
 - `site.yaml` keys `authors`
 - anything written by the human: posts with a human author, `> [!your-note]` callouts, the questions in `documentation/questions.md`
 

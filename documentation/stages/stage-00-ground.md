@@ -21,11 +21,11 @@ Rules for it:
 
 Each exercise lives in `practice/exercises/<nn-slug>/`:
 - `brief.md`: what to do, written like a ticket, plus the one Claude Code skill it practises;
-- a starting state that `make exercise NAME=<nn-slug>` restores, whatever the human did before.
+- a `start` file naming the commit whose `practice/` tree is the starting state. `make exercise NAME=<nn-slug>` copies that state into the exercise's own folder outside the lab, with a fresh one-commit git history, and `make grade NAME=<nn-slug>` runs the hidden tests on a copy of that folder when the human is done (decision: [Exercises run outside the lab](../decisions/2026-12-20-exercises-run-outside-the-lab.md)).
 
-Its **answer key** (what the right change is, the planted traps, how to check) lives in `evals/datasets/practice/<nn-slug>/`, which is protected, so agents can't quietly change the answers. Later the same keys grade the dev agents. Because the Builder can't write protected files, it drafts each key in its report; the orchestrator shows the draft to the human and writes it into `evals/datasets/` only after they approve.
+Its **answer key** (what the right change is, the planted traps, the hidden tests) lives in `evals/datasets/practice/<nn-slug>/`, which is protected, so agents can't quietly change the answers. Later the same keys grade the dev agents. Because the human also does the exercises, the key is written without them reading it first: the Builder drafts it, the Evaluator checks that its hidden tests fail on the starting state and pass on a reference fix, the orchestrator writes it, and the human reviews it after doing the exercise (approved 2026-12-21).
 
-A Claude Code session started in `practice/` must not be able to read the answer keys. A deny rule in `practice/.claude/settings.json` is the planned mechanism. It's a settings file, so the human approves it, and a test session checks that a read is actually refused.
+A Claude Code session started in an exercise folder must not be able to read the lab. The folder's `.claude/settings.json` is filled in from a protected template, `evals/graders/practice/exercise-settings.json`, whose deny rules block the lab by absolute path. A canary check, run by the human, confirms that a read is actually refused.
 
 The first three exercises feed Stage 1:
 1. **A bug report** with a vague description: practises giving Claude Code the right context.

@@ -23,8 +23,13 @@ Evidence:
 - [x] `practice/`: the expense splitter (or the human's choice) with its own tests, run by `make practice-test`
   - The human chose the expense splitter (session 2026-12-20).
 - [x] `make exercise NAME=<nn-slug>` restores an exercise's starting state (test that it undoes changes)
-- [ ] **Human task:** approve `practice/.claude/settings.json`, which denies reads of `evals/datasets/practice/`
-- [ ] A check that a Claude Code session started in `practice/` can't read an answer key (recorded in the session log)
+  - Replaced by the decision [Exercises run outside the lab](../decisions/2026-12-20-exercises-run-outside-the-lab.md); this item stays checked for its old behavior (0cc4bfc). Reworded 2026-12-21 with the human's approval.
+- [ ] `make exercise NAME=<nn-slug>` creates an exercise's folder outside the lab with a one-commit history (tests)
+  - Built in 5568a12 and 88b823d; check it once its evidence is copied here.
+- [ ] `make grade NAME=<nn-slug>` runs hidden tests on a copy of the exercise folder (tests)
+  - Built in 896f33d and f701b0f; check it once its evidence is copied here.
+- [ ] **Human task:** approve `evals/graders/practice/exercise-settings.json`, the settings template for exercise folders (approved in principle 2026-12-21; the file itself is still to be drafted)
+- [ ] A session started in an exercise folder can't read the lab (canary check, recorded in the session log)
 
 Evidence:
 
