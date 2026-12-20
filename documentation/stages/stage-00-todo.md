@@ -20,11 +20,15 @@ Evidence:
 
 ## The practice project
 
-- [ ] `practice/`: the expense splitter (or the human's choice) with its own tests, run by `make practice-test`
+- [x] `practice/`: the expense splitter (or the human's choice) with its own tests, run by `make practice-test`
   - The human chose the expense splitter (session 2026-12-20).
 - [ ] `make exercise NAME=<nn-slug>` restores an exercise's starting state (test that it undoes changes)
 - [ ] **Human task:** approve `practice/.claude/settings.json`, which denies reads of `evals/datasets/practice/`
 - [ ] A check that a Claude Code session started in `practice/` can't read an answer key (recorded in the session log)
+
+Evidence:
+
+- Expense splitter (branch `day/2026-12-20-2`, Builder's report, not yet evaluated): `practice/splitter/` (money, ledger, store, cli; standard library only) with `practice/tests/` (67 tests, from 4 files). `make practice-test` runs `pytest` from `practice/`, whose `pytest.ini` makes it the rootdir: 67 passed. Covered: an uneven split adds up exactly (`test_uneven_split_adds_up_exactly_to_the_expense`, `test_even_split_parts_differ_by_at_most_one_cent`, 35 cases), balances sum to zero (`test_balances_sum_to_zero`), a settle-up plan clears every balance (`test_settle_up_plan_clears_every_balance`). Walled off: `tests/test_practice_boundary.py` checks no file under `practice/` imports `agent_lab` or `lab_harness`, and that the lab's pytest `testpaths` do not include `practice/`; ruff excludes `practice/` (`extend-exclude`), and mypy's `files` list never included it. `uv run pytest --collect-only -q` in the container (what `make test` runs) lists 0 `practice/` tests. `make check`: ruff and format clean, mypy clean, 111 passed.
 
 ## Exercises
 

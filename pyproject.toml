@@ -42,6 +42,9 @@ addopts = "-q"
 [tool.ruff]
 line-length = 100
 target-version = "py314"
+# practice/ is the exercise project: later exercises plant messy code on purpose,
+# so the lab's lint gate must not judge it. Its own tests run via `make practice-test`.
+extend-exclude = ["practice"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]

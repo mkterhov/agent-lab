@@ -1,7 +1,7 @@
 COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm app
 
-.PHONY: init build lock sync shell test lint format typecheck check site serve
+.PHONY: init build lock sync shell test practice-test lint format typecheck check site serve
 
 init:
 	@test -f .env || cp .env.example .env
@@ -24,6 +24,10 @@ shell:
 
 test:
 	$(RUN) uv run pytest $(ARGS)
+
+# The practice project has its own pytest.ini; running from practice/ makes it the rootdir.
+practice-test:
+	$(RUN) bash -c 'cd practice && uv run pytest $(ARGS)'
 
 lint:
 	$(RUN) uv run ruff check .
