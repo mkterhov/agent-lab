@@ -19,8 +19,10 @@ This is the third and last section of the front matter. [How do I read this book
 
 **Revised 2026-12-21.** The first version said an exercise is restored into `practice/` inside the lab. That design was dropped in session 3 of 2026-12-20 (branch `day/2026-12-20-3`; it ran past midnight, which is why this revision and its log are dated 2026-12-21). An exercise now gets its own folder outside the lab, and a script grades it. Most of this page's second half is about why, and what is and isn't built.
 
+**Revised again 2026-12-21 (a second session that day, branch `session/2026-12-21-practice-project-wiring`).** The two tools are now wired to `make`, with a Docker mount for the outside folder, and the settings template is drafted for your review. See "Wiring it to `make`" and "The settings template: a draft".
+
 > [!note]
-> **Status in one paragraph.** Two tools exist and are tested: `python -m agent_lab.exercise` (makes the folder) and `python -m agent_lab.grade` (grades it). **Neither is wired to `make` yet.** `make exercise` still exists in the `Makefile`, but it doesn't pass the folder or the lab's host path, and the Docker mount for the outside folder isn't there. That is Task 3, carried over to the next session. Also, `make exercise` refuses to create anything until you approve the settings template (a protected file, not yet written). No exercise exists, and nothing here has been tried on a real Claude Code session.
+> **Status in one paragraph.** `make exercise NAME=...` and `make grade NAME=...` exist and reach a folder on your machine outside the repo (`~/agent-lab-practice` by default). Only the refusals were run through them: an unknown name, and 16 crafted names that try to run shell commands. **No exercise exists, so no folder has been made by `make exercise` and nothing has been graded through `make grade`.** `make exercise` also refuses to create anything until the settings template (a protected file) is approved and written; it is a draft in `documentation/backlog.md`. Nothing here has been tried on a real Claude Code session.
 
 ## The explanation
 
@@ -210,6 +212,70 @@ except OSError as error:
 
 **What is not known.** The decision's open point is whether a Claude Code session started in the exercise folder can still reach the lab by absolute path despite the deny rules, and whether a `Read` deny also stops `cat` in a shell. **Nobody has run that check, so the claim "an exercise session can't read the lab" is unverified.** The plan is a harmless decoy file, a canary, with one made-up line in it, read from a session in the exercise folder with the Read tool, Grep, and `cat`, recording which were refused. You run it; no agent can start a Claude Code session there. Two more things are unverified: whether `\` and `{}` have special meaning in permission patterns (the path check doesn't refuse them yet), and whether other characters become `-` in the transcript folder name `~/.claude/projects/` (the code assumes dots and underscores do).
 
+### Wiring it to `make`
+
+The two Python tools run in a Docker container, and the container sees only what is mounted into it. The exercise folder must live outside the repo, so the container needs a second mount. This is a **bind mount**: a folder on the host shown inside the container at a chosen path, so what the container writes lands on your disk. From `compose.yaml`:
+
+```yaml
+      # The host folder for exercise folders (`make exercise`, `make grade`).
+      # The Makefile creates it first, so it is owned by you, not root.
+      - ${LAB_PRACTICE_DIR:-${HOME}/agent-lab-practice}:/exercises
+```
+
+**Why the host creates the folder first.** If the source of a bind mount doesn't exist, Docker creates it, as root. You would then own nothing in your own exercise folder. So the `Makefile` runs `mkdir -p "$LAB_PRACTICE_DIR"` before every `docker compose run`, not only before `exercise` (every run mounts the folder, so every run could trigger the root-owned creation). Mutant M4 below removed that line and the folder came out owned by root.
+
+```make
+export LAB_PRACTICE_DIR := $(or $(value LAB_PRACTICE_DIR),$(HOME)/agent-lab-practice)
+EXERCISES := /exercises
+RUN := mkdir -p "$$LAB_PRACTICE_DIR" && $(COMPOSE) run --rm app
+```
+
+**Two paths for one folder, and two for the lab.** Inside the container the exercises are at `/exercises` and the lab is at `/app`. Outside, they are `~/agent-lab-practice` and your checkout. The deny rules go into a file that **your** Claude Code reads, and yours runs on the host, so the rules need the **host** path of the lab. The container's `/app` would match nothing. The `Makefile` therefore passes it in: `exercise: export LAB_HOST_DIR := $(CURDIR)`, then `--lab-dir "$$LAB_HOST_DIR"`. (The exercise code's own destination check, which refuses a folder inside the lab, still compares container paths. A `LAB_PRACTICE_DIR` set to a folder inside your checkout would get past it. That is a recorded follow-up, not fixed.)
+
+**How a `make` variable becomes shell injection.** `make exercise NAME=x` pastes `$(NAME)` into the recipe's shell text. A name like `x;touch M` then ends the command and starts another. The fix keeps the value out of the shell text and passes it as an environment variable that the shell only expands inside double quotes, where `;` and `$( )` are plain characters:
+
+```make
+unexport NAME ARGS
+exercise grade: export LAB_NAME := $(if $(filter command line,$(origin NAME)),$(value NAME))
+...
+	$(RUN) uv run python -m agent_lab.exercise --into $(EXERCISES) --lab-dir "$$LAB_HOST_DIR" -- "$$LAB_NAME"
+```
+
+Three details carry the weight. `$(value NAME)` takes the text without letting `make` expand it. `--` ends the options, so a name like `--root=/tmp` is read as a name, not a flag. And `unexport` matters because of a surprise: when `make` exports a command-line variable into the recipe's environment it expands it first, so a `$(shell touch ...)` in `NAME` ran inside `make` itself. The Builder's first test did exactly that and left an empty file named `exercise-injected` in the lab root before `unexport` was added. The agent couldn't delete it (the safety check blocked it), so you were asked to. `ARGS` for `make test` is handled the same way and split into words with `xargs`, which honours quotes but runs nothing.
+
+> [!watch-out]
+> **Testing an attack on the real checkout is an attack on the real checkout.** The injection payload really worked the first time, and the evidence of it is a stray file in the repo. Try crafted input in a scratch copy, or at least with a marker that is easy to remove.
+
+Side effects of the new `test` recipe: pytest's output loses its colour (`-T`, no terminal), unmatched quotes in `ARGS` make `xargs` fail, and a `LAB_PRACTICE_DIR` written in `.env` is ignored (set it in your shell or on the `make` line).
+
+**What the Evaluator observed** (`reproduced-here`, re-run by it, through Docker): `make exercise NAME=nope` exits 2 with "unknown exercise 'nope'. Exercises: none yet"; `make grade NAME=nope` exits 2 with "a name looks like 01-vague-bug"; 16 injection payloads for `NAME` across both targets (`x;touch M`, `$(touch M)`, `$$(touch M)`, backticks, quote-breaking forms, `$(shell touch M)`) all exit 2 and make no marker; 4 payloads for `ARGS`, no marker; a bare `make exercise` ignores the shell's `NAME`; the host folder was empty afterwards. **What that does not show:** a folder being made, or a grade being run, since no exercise exists.
+
+> [!note]
+> **The guards have no automated test.** The Evaluator broke the `Makefile` five ways and caught every one by hand: the value pasted as shell text (marker created), no `unexport` (marker created), no origin filter (it used the hostname), no `mkdir` (folder owned by root), and the old `test` recipe (marker created). Nothing in `make check` would notice any of these. A test for the `Makefile` guards is a proposal in `documentation/backlog.md`.
+
+### The settings template: a draft
+
+The exercise folder gets a `.claude/settings.json` from a template, and the template is a protected file (`evals/graders/**`). A protected file is not written first and reviewed after. The Builder wrote the content into the backlog proposal, as text, for you to approve; the file itself isn't written. The draft has six deny rules:
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Read(/{{LAB_DIR}}/**)",
+      "Edit(/{{LAB_DIR}}/**)",
+      "Write(/{{LAB_DIR}}/**)",
+      "Read(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)",
+      "Edit(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)",
+      "Write(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)"
+    ]
+  }
+}
+```
+
+A **deny rule** is a `Tool(path pattern)` string: while it is in force Claude Code refuses that tool on matching paths. As I remember the Claude Code documentation (`vendor-claim`, not checked in this session), a path starting with `//` is an absolute filesystem path, one `/` is relative to the settings file's folder, and `~/` is your home. That is why the template says `/{{LAB_DIR}}`: the placeholder is filled with the lab's path **including** its leading slash, so it becomes `Read(//home/you/projects/agent-lab/**)`. The first version of the draft wrote `//{{LAB_DIR}}`, which fills to three slashes. The plan's criterion had said that, copying text from an older proposal, and the Evaluator sent the draft back. The code and its tests already expected two slashes. The second rule set covers the lab's transcript folder, where Claude Code keeps its session logs, named after the lab's path with `/` and `.` turned into `-`.
+
+**These rules are the plan until the canary check runs.** Unverified, and listed in the backlog: Bash commands (`cat`, `grep`, `sed`, `git -C`, `python -c`), notebooks, whether a Read deny also covers Grep and Glob, symlinks and hard links, other clones of the lab, the `/app` mount, files in `~/.claude` outside the project folder, and whether the rule syntax works at all. Only a session in an exercise folder can show it, and only you can start one.
+
 ### Grading: a script produces output, someone judges it
 
 `src/agent_lab/grade.py` grades a finished exercise folder. The idea, from first principles: a grader is a program that turns "did this work?" into something you can read. Here the program runs the answer key's **hidden tests** (tests the session never saw) against a copy of your finished folder, and prints every test's outcome, the failures with their errors, and the diff between the folder and its first commit. The Evaluator, or you, judges from that output. A script that issued a bare "pass" or "fail" would be one more thing to trust blindly.
@@ -282,24 +348,32 @@ The proposal that follows is in `documentation/backlog.md`: "Sessions run long; 
 ```bash
 make practice-test
 make test ARGS='-k "exercise or grade"'
-make shell
-# then, inside the container:
-uv run python -m agent_lab.exercise nope --into /tmp/exercises --lab-dir /home/<you>/projects/agent-lab
-uv run python -m agent_lab.exercise 01-nothing --into /tmp/exercises --lab-dir /home/<you>/projects/agent-lab
-uv run python -m agent_lab.grade nope --exercises /tmp/exercises
+make exercise NAME=nope; echo "exit $?"
+make grade NAME=nope; echo "exit $?"
+ls -ld ~/agent-lab-practice
 ```
 
-Use your real lab path in place of `/home/<you>/projects/agent-lab`. Don't use `make exercise` or `make grade`: neither is wired.
+**Observed (`reproduced-here`, the Evaluator, 2026-12-21):** `make exercise NAME=nope` exit 2, "unknown exercise 'nope'. Exercises: none yet"; `make grade NAME=nope` exit 2, "a name looks like 01-vague-bug"; `make test ARGS='-k exercise'` 43 passed; `-k "exercise or grade"` 81 passed; `make check` 192 passed; the host folder was empty afterwards. Earlier (2026-12-20, the Evaluator): `-k grade` 42 passed.
 
-**Observed (`reproduced-here`, the orchestrator and the Evaluator, 2026-12-20):** `make test ARGS='-k exercise'` 39 passed; `make test ARGS='-k grade'` 42 passed; `make check` 192 passed at the end of Task 2. The Reporter has no shell and did not run anything.
+**Expected (not observed):** `ls -ld` shows the folder owned by you, not root. A real `make exercise NAME=01-...` can't be tried: no exercise exists, and it would refuse anyway until the settings template is approved.
 
-**Expected (not observed):**
-- The first `exercise` command exits 1 and prints `exercise: unknown exercise 'nope'. Exercises: none yet`.
-- The second (a well-formed name, no template yet) exits 1 and says the settings template is missing and the human must approve it first. That is the "no exercise without guardrails" rule at work.
-- The `grade` command exits 2 and prints `grade: unknown exercise 'nope': a name looks like 01-vague-bug`.
-- Nothing is created under `/tmp/exercises`.
+**Break it on purpose, the injection.** Run it in a scratch copy of the repo, not the real one:
 
-**Observed (`reproduced-here`, the orchestrator, 2026-12-21, in the container, with `/home/u/projects/agent-lab` as the lab path):** all four matched: exit 1 with "unknown exercise 'nope'. Exercises: none yet"; exit 1 naming the missing settings template; exit 2 with "a name looks like 01-vague-bug"; and `/tmp/exercises` did not exist afterwards.
+```bash
+make exercise NAME='x;touch INJECTED'; ls INJECTED
+```
+
+Expected: exit 2 for an unknown exercise and `ls` says no such file. (The Evaluator observed this for 16 payloads.) To see the hole, change `"$$LAB_NAME"` in the `exercise` recipe back to `$(NAME)` in the scratch copy: the Evaluator's mutant M1 did that and the marker appeared. If the marker doesn't appear, say so in an `/ask`.
+
+**Run the tools directly, inside the container** (the earlier route, still valid):
+
+```bash
+make shell
+# then:
+uv run python -m agent_lab.exercise 01-nothing --into /tmp/exercises --lab-dir /home/<you>/projects/agent-lab
+```
+
+Expected: exit 1, naming the missing settings template. Observed by the orchestrator on 2026-12-21 with `/home/u/projects/agent-lab` as the lab path (`reproduced-here`).
 
 **Use the app.** Inside the container (`make shell`), from `practice/`:
 
@@ -319,13 +393,14 @@ python -m splitter --db trip.db settle trip
 2. *Break the grader's rule that skipped is not passed.* In `src/agent_lab/grade.py`, change `passing = sum(outcome == "PASSED" ...)` so that `"SKIPPED"` also counts, and run `make test ARGS='-k grade'`. Expected: the test for criterion (e), a skipped or xfailed hidden test counting as not passed, fails. This is an expected result, not observed; undo with `git checkout src/agent_lab/grade.py`. To see the real thing, you can build the cheat yourself later: a `conftest.py` that skips every test makes pytest exit 0, and the grader must still say "not passed".
 
 > [!watch-out]
-> WSL sets a shell variable `NAME` to the machine's hostname. `make` reads environment variables as its own, so a plain `make exercise` would have tried to use an exercise named after the host. The `Makefile` therefore uses `$(origin NAME)` and takes `NAME` only when it was given on the command line. Quoting `NAME` safely against a crafted value (`NAME='x;touch exercise-injected'`) is part of the carried-over Task 3 and is not done yet.
+> WSL sets a shell variable `NAME` to the machine's hostname. `make` reads environment variables as its own, so a plain `make exercise` would have tried to use an exercise named after the host. The `Makefile` therefore uses `$(origin NAME)` and takes `NAME` only when it was given on the command line. Quoting against a crafted value is now done; see "Wiring it to `make`".
 
 ## Check yourself
 
-1. Name two invariants of the expense splitter, and say why they make a planted bug easier to set and to grade than a bug in a to-do list.
-2. Why is an exercise folder outside the lab with its own one-commit git history a stronger guard than a deny rule on the answer-key folder? Name two leaks the deny rule can't close.
-3. Hidden tests all "pass" because a `conftest.py` skips them. Why must the grader say "not passed", and what must you still read after a grader says "passed"?
+1. Why must the host create `~/agent-lab-practice` before Docker mounts it, and why do the deny rules take the lab's host path, not `/app`?
+2. Name two invariants of the expense splitter, and say why they make a planted bug easier to set and to grade than a bug in a to-do list.
+3. Why is an exercise folder outside the lab with its own one-commit git history a stronger guard than a deny rule on the answer-key folder? Name two leaks the deny rule can't close.
+4. Hidden tests all "pass" because a `conftest.py` skips them. Why must the grader say "not passed", and what must you still read after a grader says "passed"?
 
 ## Evidence
 
@@ -334,4 +409,6 @@ python -m splitter --db trip.db settle trip
 - `agent_lab.exercise`, commits `5568a12` and revision `88b823d`: first verdict revise, re-check `make test ARGS='-k exercise'` 39 passed, `make check` 150 passed, 8 of 8 Evaluator mutants killed, no protected file changed (`reproduced-here`, the Evaluator's run, from the backlog's task log). Follow-ups: a double failure in `_move_into_place` can still lose the old folder; `\` and `{}` aren't refused in the lab path; wording.
 - `agent_lab.grade`, commits `896f33d` and revision `f701b0f`: first verdict revise (10 of 15 mutants survived), re-check `make test ARGS='-k grade'` 42 passed, `make check` 192 passed, 5 of 5 mutants killed, no protected file changed (`reproduced-here`, the Evaluator's run). The fake-report route was reproduced by the Evaluator (`reproduced-here`): graded code wrote a passing report and called `os._exit(0)`, and the grade said "passed".
 - The earlier in-lab restore (`0cc4bfc`, 9 exercise tests, 6 of 7 mutants killed) is replaced by the code above. That evidence no longer describes the code.
-- Not observed: `make exercise` or `make grade` through Docker (not wired); the settings template (not written, protected); any real exercise, or a real graded run; a Claude Code session in an exercise folder trying to reach the lab. The claim that the deny rules keep it out is a plan, not a result.
+- Wiring, commit `b7414c8` (accepted): the Evaluator re-ran the commands listed in "Wiring it to `make`", 5 of 5 `Makefile` mutants killed, `make check` 192 passed (`reproduced-here`). Open: no automated test of the guards; `_check_destination` compares container paths. A stray `exercise-injected` file from the Builder's first test is still in the lab root until you delete it.
+- Settings template draft, commits `7cd13e9` and `077b50b` (accepted after one revision, `reproduced-here`): the Evaluator filled the draft on a scratch copy in the container and got valid JSON, six rules, `Read(//home/<you>/projects/agent-lab/**)`, the transcript key, no placeholder left and no `///`; `evals/` untouched. Open: the proposal's older text still says `//{{LAB_DIR}}/**`.
+- Not observed: a folder made by `make exercise`, or a run of `make grade`, on a real exercise (none exists); the settings template as a file (not written, protected); a Claude Code session in an exercise folder trying to reach the lab. The claim that the deny rules keep it out is a plan, not a result. The `//` path syntax is from memory of the Claude Code docs (`vendor-claim`).

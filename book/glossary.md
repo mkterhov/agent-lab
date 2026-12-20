@@ -21,6 +21,9 @@ Terms the book uses, with where they first appear.
 - **Build session**: a session in which agents build the tasks the section needs.
 - **Exercise session**: a session in which the human does a planted exercise with Claude Code and the Reporter turns what happened into the section.
 - **Update pass**: the session at the end of a stage in which the Scout reads what changed on the stage's topics and the tasks update what the stage built.
+- **Bind mount**: a folder on the host shown inside a container at a chosen path. If the host folder is missing, Docker creates it owned by root, so the `Makefile` creates it first. See [The practice project](the-practice-project.html).
+- **Deny rule**: a `Tool(path pattern)` entry under `permissions.deny` in a Claude Code settings file; Claude Code refuses that tool on matching paths. See [The practice project](the-practice-project.html).
+- **Shell injection**: a value that ends the intended command and starts another because it was pasted into shell text. The fix is to pass it as an environment variable used inside double quotes.
 - **Protected file**: a file agents may not change without the human's approval (for example `AGENTS.md` and `.claude/agents/**`). The full list is in [How a session works](how-a-session-works.html).
 - **Proposal**: an agent's written request to change a protected file, with what, why and evidence, in `documentation/backlog.md`. The human decides.
 - **Prompt injection**: text inside content a model reads (a web page, a code comment) that tries to give the model orders. The reason the web reader and the code editor are separate roles.

@@ -224,6 +224,12 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** `README.md` spoils nothing, needs no protected write, and exists today. The canary file was proposed (2026-12-20) when the deny rule was meant to cover only `evals/datasets/practice/`; under the decision on exercises outside the lab the rule covers the whole checkout (`tests/test_exercise.py`'s fixture template denies `Read(/{{LAB_DIR}}/**)`). Without an exercise the canary check can't start, because `list_exercises` only lists folders with a `start` file.
 - **Status:** open
 
+### 2026-12-21: Test the Makefile guards, and make `_check_destination` compare host paths
+- **Proposed by:** reporter, from the Evaluator's findings on `session/2026-12-21-practice-project-wiring`
+- **What:** (1) An automated test that runs `make` with crafted `NAME` and `ARGS` values (in a scratch copy, with Docker faked or the recipe printed with `make -n`) and fails if a marker file appears, if the origin filter is dropped, or if `mkdir` is missing. (2) `_check_destination` in `src/agent_lab/exercise.py` compares container paths, so a `LAB_PRACTICE_DIR` inside the checkout passes; make it compare the host paths.
+- **Why and evidence:** the Evaluator killed 5 of 5 `Makefile` mutants, but only by hand; `make check` would not have caught any of them. Not protected files.
+- **Status:** open
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
