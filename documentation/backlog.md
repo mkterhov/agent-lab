@@ -124,14 +124,14 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** the human, in session (drafted by the orchestrator)
 - **What:** Rename the skill `.claude/skills/day/` to `.claude/skills/session/` (invoked as `/session`), and the branches from `day/YYYY-MM-DD` and `day/YYYY-MM-DD-<slug>` to `session/YYYY-MM-DD-<slug>`, always with a slug, so two sessions on one day never have to guess a suffix. Update the references: `AGENTS.md` ("A session", "Git and approval"), the other skills and the five agent files that mention `/day` or `day/*` (17 files mention one or the other, journal excluded), `README.md`, the stage TODO, and the book sections `how-to-read-this-book.md`, `how-a-session-works.md` and `the-practice-project.md` (each revision adds a date to `revised`). Journal posts are a log and keep the old name; the session log that applies this says the name changed and when. Name options, for the human to choose: `/session` (recommended: the book and `AGENTS.md` already say "one session writes one book section", so the name would match what it does), `/study`, or `/run`.
 - **Why and evidence:** The human said in session (2026-12-20): "I do a few sessions in a day." The name already doesn't fit: 2026-12-20 alone has the branches `day/2026-12-20`, `day/2026-12-20-2`, `day/2026-12-20-academy`, `day/2026-12-20-academy-scout` and `claude/intelligent-heisenberg-ld90r7`, and `AGENTS.md` defines the unit as "one `/day` run is one session". Protected files, so the human decides. Apply it in a session of its own after any running session has merged, because renaming the skill's folder under a session that is using it would break that session.
-- **Status:** approved by the human in session (2026-12-21), with the name `/session`; applied on `session/2026-12-21-rename-day`. The skill folder moved with `git mv`; `AGENTS.md`, `CLAUDE.local.md` (untracked), `README.md`, the other skills, the five agents, the log page's empty-state text and two book sections now say `/session` and `session/YYYY-MM-DD-<slug>`. The branch is now created in the Plan step, right after the Planner, because the slug names the section the Planner picks. Left as they were: journal posts, and the names of past branches in the backlog, decisions, stage TODO and book evidence (those branches exist under their old names). `the-practice-project.md` and the stage TODO name only past branches, so they needed no change. Not applied: an allow rule for `git switch -c session/` in `.claude/settings.local.json` (untracked); the edit was blocked by the permission check, so creating a session branch may ask for permission until the human adds it. The old `day/` rule is still there.
+- **Status:** approved by the human in session (2026-12-21), with the name `/session`; applied on `session/2026-12-21-rename-day`. The skill folder moved with `git mv`; `AGENTS.md`, `CLAUDE.local.md` (untracked), `README.md`, the other skills, the five agents, the log page's empty-state text and two book sections now say `/session` and `session/YYYY-MM-DD-<slug>`. The branch is now created in the Plan step, right after the Planner, because the slug names the section the Planner picks. Left as they were: journal posts, and the names of past branches in the backlog, decisions, stage TODO and book evidence (those branches exist under their old names). `the-practice-project.md` and the stage TODO name only past branches, so they needed no change. Not applied: an allow rule for `git switch -c session/` in `.claude/settings.local.json` (untracked); the edit was blocked by the permission check, so creating a session branch may ask for permission until the human adds it. The old `day/` rule is still there. **Update (2026-12-21):** the human added the `Bash(git switch -c session/:*)` allow rule.
 
 ### 2026-12-20: Answer keys are written before the human, who will do the exercise, reads them
 - **Proposed by:** planner
 - **What:** For each Piece I exercise, the human approves *writing* its answer key into `evals/datasets/practice/<nn-slug>/` without reading the content first, and reviews the content after they have done the exercise. Until then the Evaluator, not the human, checks the key: its hidden check must fail on the starting state and pass on the Builder's reference fix. The alternative is to keep the draft out of the repo until after the exercise, which means it lives only in a session transcript.
 - **Why and evidence:** `AGENTS.md` makes answer keys protected and `stage-00-ground.md` says the orchestrator writes a key only after the human approves the draft. But the human is also the one doing the Piece I exercises, so reading the draft spoils exercise 01 before it starts. Nothing in the repo resolves the conflict.
 - **Update (2026-12-20):** the accepted decision on exercises outside the lab keeps this open: it lists "answer keys written unread" among the protected changes that still need the human's approval when they are built. Under the decision, the key's hidden tests are what `make grade` runs, and the Evaluator (not the human) checks them against the starting state and a reference fix. Needed by the session that builds exercise 01, not this one.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-21), as proposed: keys are written unread, the Evaluator checks each one against the starting state and a reference fix, and the human reviews it after doing the exercise. Applied when the session that builds exercise 01 writes its key.
 
 ### 2026-12-20: A canary file to test the answer-key deny rule without spoiling an exercise
 - **Proposed by:** planner
@@ -150,25 +150,25 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** planner
 - **What:** `make exercise` writes a `.claude/settings.json` into each new exercise folder, copied from a template. Put the template at `evals/graders/practice/exercise-settings.json`, which `evals/graders/**` in `AGENTS.md` already protects, so no change to `AGENTS.md` is needed. The template holds session-wide `permissions.deny` rules, with a placeholder (for example `{{LAB_DIR}}`) that `make exercise` fills with the lab's absolute path on the host: Read, Edit and Write of `//{{LAB_DIR}}/**`, and the same for the lab's transcript folder under `~/.claude/projects/`. The Builder of Task 1 drafts the content in its report; the orchestrator writes the file only after the human approves it. Until then, `make exercise` refuses to create an exercise folder, so no exercise starts without its guardrails.
 - **Why and evidence:** The decision calls this template a protected change. It belongs with the graders, not with the practice app: it is part of what makes a graded run fair, and a system that can loosen the rules on its own graded runs will eventually optimize those instead of the work (`AGENTS.md`, "Protected files"). The alternative, `practice/exercises/settings.template.json`, is not covered by any protected pattern today and would need an edit to `AGENTS.md`. Unverified here: the exact absolute-path syntax for deny rules, and whether a `Read` deny stops `cat` through Bash (the canary check above measures both).
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-21), as proposed: the template lives at `evals/graders/practice/exercise-settings.json`. The Builder drafts it; the orchestrator writes it.
 
 ### 2026-12-20: A host folder for exercises, mounted into the container
 - **Proposed by:** planner
 - **What:** Exercises live in `${LAB_PRACTICE_DIR:-$HOME/agent-lab-practice}` on the host, mounted at a fixed path in the `app` container by `compose.yaml`; the `Makefile` creates the host folder before `docker compose run`, so Docker doesn't create it owned by root. Task 3 makes the change; the human confirms the default folder.
 - **Why and evidence:** The decision's "Costs and open points": `make` runs in Docker, so the container needs the outside folder mounted. `compose.yaml` is not protected, but this puts a new folder on the human's machine outside the repo, so they should know and may choose another path.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-21), with the default `${LAB_PRACTICE_DIR:-$HOME/agent-lab-practice}`. Not built yet.
 
 ### 2026-12-20: Should the grading script itself be protected?
 - **Proposed by:** planner
 - **What:** Task 2 puts the runner for `make grade` in `src/agent_lab/grade.py`, which is not protected. The human decides whether to add it to the protected list in `AGENTS.md` (or move it under `evals/graders/`).
 - **Why and evidence:** The hidden tests are protected (`evals/datasets/**`), but an agent that can edit the runner could make it report a pass whatever the tests say. Today only the lab's Builder edits it, on a branch the human reviews, so the risk is small; it grows in Piece II, when dev agents are graded by the same runner.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-21): `src/agent_lab/grade.py` is added to the protected list in `AGENTS.md`. Applied on `session/2026-12-21-exercise-decisions`.
 
 ### 2026-12-20: Reword the Stage 0 TODO and stage page for exercises outside the lab
 - **Proposed by:** planner
 - **What:** In `documentation/stages/stage-00-todo.md`, replace "approve `practice/.claude/settings.json`" with "approve `evals/graders/practice/exercise-settings.json`", replace "a session started in `practice/` can't read an answer key" with "a session started in an exercise folder can't read the lab (canary check, recorded in the session log)", add an item "`make grade NAME=<nn-slug>` runs hidden tests on a copy of the exercise folder (tests)", and reword the `make exercise` item to "creates an exercise's folder outside the lab with a one-commit history". Make the matching edits to lines 22 to 28 of `documentation/stages/stage-00-ground.md`. The already-checked `make exercise` item stays checked for its old behavior, with a note that the decision replaced it.
 - **Why and evidence:** The human approved the TODO on 2026-12-19, and the decision of 2026-12-20 changes what two of its items mean. Neither file is protected, but the planner doesn't rewrite a list the human approved without asking. The Reporter can apply this once the human agrees.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-21). Applied on `session/2026-12-21-exercise-decisions`.
 
 ### 2026-12-21: Sessions run long; keep tasks to the plan and cap mutation runs
 - **Proposed by:** the orchestrator, after the human asked "why so long" in session 3 of 2026-12-20 (branch `day/2026-12-20-3`). The human asked for this to be kept: they have a long-term plan the session's ideas can feed.
@@ -186,6 +186,16 @@ The Planner maintains this file. The human can add, reorder or veto anything her
   - The mid-session redirect (research, decision, re-plan) took about 35 minutes. It was worth it, but it is not build time.
   - What the cost bought: the mutants found real gaps both times (untested escaping in Task 1, untested hardening claims in Task 2). The proposal keeps them, smaller and targeted.
 - **Status:** open
+
+### 2026-12-21: Small follow-ups from the task log, to do in one pass
+- **Proposed by:** the orchestrator, gathered from the Task log's follow-ups; the human asked for them to be kept as one item (2026-12-21).
+- **What:** One small build session that clears these, none of which touches a protected file:
+  1. **Book index:** the outline's "Glossary" entry still shows "not written yet" although `book/glossary.html` exists. Link it.
+  2. **Callouts:** a list right after the `[!kind]` line needs a blank `>` line to render as a list, and trailing spaces after the marker leave a `<br>`. Both should render as if the marker were on its own line.
+  3. **Makefile:** quote `$(NAME)` and `$(ARGS)`, and make `make exercise` refuse when `practice/` is a symlink.
+  4. **Practice app:** the "nothing is saved" test in `practice/tests/test_store.py` never reaches the rollback it claims to check; and the CLI's errors for an empty group or duplicate `--among` names are confusing. Check first that neither is a planted exercise trap before changing it.
+- **Why and evidence:** each was recorded as a follow-up by an Evaluator (Task log entries of 2026-12-19 and 2026-12-20: 084f718, b9272bf, 8b12577, 0cc4bfc). Small, independent, and each one testable.
+- **Status:** open (not protected; the Planner can pick it without approval)
 
 ## Task log
 
