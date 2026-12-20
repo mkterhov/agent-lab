@@ -120,6 +120,12 @@ The Planner maintains this file. The human can add, reorder or veto anything her
   Risks: an early abstraction with one user (hence the second-user rule in change 4); rebuilding what mature tools already do (hence change 6); wording the kit's agents generically could make them worse in the lab, which only a before-and-after on the same practice exercise would show; and plugin details change faster than the rest (the kit's `as_of` date should be checked at each update pass). `AGENTS.md`, `.claude/**` and the roadmap are protected or need approval, so the human decides.
 - **Status:** open
 
+### 2026-12-20: Rename `/day` to `/session`, because there are several sessions a day
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **What:** Rename the skill `.claude/skills/day/` to `.claude/skills/session/` (invoked as `/session`), and the branches from `day/YYYY-MM-DD` and `day/YYYY-MM-DD-<slug>` to `session/YYYY-MM-DD-<slug>`, always with a slug, so two sessions on one day never have to guess a suffix. Update the references: `AGENTS.md` ("A session", "Git and approval"), the other skills and the five agent files that mention `/day` or `day/*` (17 files mention one or the other, journal excluded), `README.md`, the stage TODO, and the book sections `how-to-read-this-book.md`, `how-a-session-works.md` and `the-practice-project.md` (each revision adds a date to `revised`). Journal posts are a log and keep the old name; the session log that applies this says the name changed and when. Name options, for the human to choose: `/session` (recommended: the book and `AGENTS.md` already say "one session writes one book section", so the name would match what it does), `/study`, or `/run`.
+- **Why and evidence:** The human said in session (2026-12-20): "I do a few sessions in a day." The name already doesn't fit: 2026-12-20 alone has the branches `day/2026-12-20`, `day/2026-12-20-2`, `day/2026-12-20-academy`, `day/2026-12-20-academy-scout` and `claude/intelligent-heisenberg-ld90r7`, and `AGENTS.md` defines the unit as "one `/day` run is one session". Protected files, so the human decides. Apply it in a session of its own after any running session has merged, because renaming the skill's folder under a session that is using it would break that session.
+- **Status:** open
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
