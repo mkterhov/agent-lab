@@ -21,6 +21,7 @@ Evidence:
 ## The practice project
 
 - [ ] `practice/`: the expense splitter (or the human's choice) with its own tests, run by `make practice-test`
+  - The human chose the expense splitter (session 2026-12-20).
 - [ ] `make exercise NAME=<nn-slug>` restores an exercise's starting state (test that it undoes changes)
 - [ ] **Human task:** approve `practice/.claude/settings.json`, which denies reads of `evals/datasets/practice/`
 - [ ] A check that a Claude Code session started in `practice/` can't read an answer key (recorded in the session log)
