@@ -57,13 +57,13 @@ def test_builds_index_posts_notes_and_feed(lab: Path) -> None:
     stats = build(lab, out, TODAY, env={})
 
     assert (stats.posts, stats.days, stats.human, stats.agent) == (2, 2, 1, 1)
-    index = (out / "index.html").read_text()
-    assert index.index("Human note") < index.index("Older briefing"), "newest first"
-    assert "Secret draft" not in index
+    log = (out / "log.html").read_text()
+    assert log.index("Human note") < log.index("Older briefing"), "newest first"
+    assert "Secret draft" not in log
     assert (out / "posts" / "2026-12-18-briefing.html").exists()
     assert not (out / "posts" / "README.html").exists()
     assert "stale since 2026-10-01" in (out / "practices" / "index.html").read_text()
-    assert "practice note past the stale-after date" in index
+    assert "practice note past the stale-after date" in (out / "index.html").read_text()
 
     feed = ElementTree.parse(out / "feed.xml")
     links = [item.findtext("link") for item in feed.iter("item")]
@@ -198,8 +198,8 @@ def test_script_in_title_and_summary_is_escaped_everywhere(lab: Path) -> None:
     assert _between(page, "<h1>", "</h1>") == f"{escaped} title"
     assert _between(page, "<title>", "</title>").startswith(f"{escaped} title")
 
-    index = (out / "index.html").read_text()
-    card = _between(index, 'href="/posts/2026-12-19-evil.html">', "</article>")
+    log = (out / "log.html").read_text()
+    card = _between(log, 'href="/posts/2026-12-19-evil.html">', "</article>")
     assert card.startswith(f"{escaped} title</a>")
     assert f'<p class="summary">{escaped} summary</p>' in card
     assert "<script" not in card
@@ -617,6 +617,91 @@ def test_glossary_of_the_real_repo_renders(tmp_path: Path) -> None:
     assert "<strong>Treeprocessor</strong>" in page
     index = (tmp_path / "site" / "book" / "index.html").read_text()
     assert 'href="/book/glossary.html"' in index
+
+
+# --- Home page and log page ------------------------------------------------------------
+
+
+def _page(lab: Path, name: str) -> str:
+    out = lab / "site"
+    build(lab, out, TODAY, env={})
+    return _between((out / name).read_text(), "<main>", "</main>")
+
+
+def test_home_leads_with_the_book_and_links_each_written_section(book: Path) -> None:
+    home = _page(book, "index.html")
+    assert "<h1>Test Lab</h1>" in home
+    assert 'href="/book/"' in home
+    links = re.findall(r'href="/book/([a-z-]+)\.html"', home)
+    assert links == ["reading", "loop", "context"], "written sections, in reading order"
+
+
+def test_home_lists_no_post_titles(book: Path) -> None:
+    home = _page(book, "index.html")
+    for title in ("Human note", "Older briefing", "Secret draft"):
+        assert title not in home
+    assert "/posts/" not in home
+
+
+def test_home_links_the_unwritten_outline_entries_nowhere(outlined: Path) -> None:
+    home = _page(outlined, "index.html")
+    assert re.findall(r'href="/book/([a-z-]+)\.html"', home) == ["loop"]
+    assert "What does the model see?" not in home, "only written sections are listed"
+
+
+def test_home_without_written_sections_still_links_the_book_index(lab: Path) -> None:
+    home = _page(lab, "index.html")
+    assert 'href="/book/"' in home
+    assert "/posts/" not in home
+
+
+def test_home_shows_the_stale_practice_warning(lab: Path) -> None:
+    home = _page(lab, "index.html")
+    assert "1 practice note past the stale-after date." in home
+    assert 'href="/practices/"' in home
+
+
+def test_home_without_stale_practices_shows_no_warning(lab: Path) -> None:
+    (lab / "documentation" / "practices" / "old-advice.md").unlink()
+    assert "stale-after" not in _page(lab, "index.html")
+
+
+def test_log_page_lists_every_post_with_date_and_summary_newest_first(lab: Path) -> None:
+    (lab / "journal" / "2026-12-17-early.md").write_text(
+        post("Early log", "2026-12-17", "build-log", extra="summary: First steps.\n")
+    )
+    log = _page(lab, "log.html")
+    titles = re.findall(r'href="/posts/[^"]+">([^<]+)</a>', log)
+    assert titles == ["Human note", "Older briefing", "Early log"]
+    assert '<time datetime="2026-12-17">2026-12-17</time>' in log
+    assert '<p class="summary">First steps.</p>' in log
+    assert "Secret draft" not in log
+
+
+def test_log_page_with_no_posts_says_so(lab: Path) -> None:
+    for path in (lab / "journal").glob("2026-*.md"):
+        path.unlink()
+    assert "No posts yet." in _page(lab, "log.html")
+
+
+def test_log_page_escapes_post_titles(lab: Path) -> None:
+    (lab / "journal" / "2026-12-19-evil.md").write_text(
+        f"---\ntitle: '{SCRIPT} title'\ndate: 2026-12-19\nkind: briefing\nauthors: [scout]\n---\n"
+    )
+    log = _page(lab, "log.html")
+    assert "&lt;script&gt;alert(&#34;x&#34;)&lt;/script&gt; title</a>" in log
+    assert "<script" not in log
+
+
+def test_home_and_log_page_nav_has_book_and_log_on_every_page(book: Path) -> None:
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    pages = [path for path in out.rglob("*.html")]
+    assert len(pages) >= 8
+    for path in pages:
+        nav = _between(path.read_text(), "<nav>", "</nav>")
+        assert '<a href="/book/">Book</a>' in nav, path
+        assert '<a href="/log.html">Log</a>' in nav, path
 
 
 # --- Callouts --------------------------------------------------------------------------

@@ -537,12 +537,15 @@ def build(root: Path, out: Path, today: dt.date, env: dict[str, str] | None = No
     _prepare_output(out)
 
     stale = [note for note in practices if note.is_stale(today)]
+    # The home page leads with the book. `book` is already in the outline's order, because
+    # load_outline fails the build otherwise; journal posts go to the log page instead.
     _write(
         out / "index.html",
         templates.get_template("index.html").render(
-            **common, posts=posts, stats=stats, stale=stale
+            **common, written=book, stats=stats, stale=stale
         ),
     )
+    _write(out / "log.html", templates.get_template("log.html").render(**common, posts=posts))
     for post in posts:
         _write(
             out / "posts" / f"{post.slug}.html",
