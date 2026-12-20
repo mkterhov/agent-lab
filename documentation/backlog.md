@@ -118,6 +118,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
   - so today only the Python half of the goal has a path out of the lab, although the role split, the Evaluator's independence and the protected-files rule are what the lab has tested most (see the Task log: every task so far went through Builder and Evaluator).
 
   Risks: an early abstraction with one user (hence the second-user rule in change 4); rebuilding what mature tools already do (hence change 6); wording the kit's agents generically could make them worse in the lab, which only a before-and-after on the same practice exercise would show; and plugin details change faster than the rest (the kit's `as_of` date should be checked at each update pass). `AGENTS.md`, `.claude/**` and the roadmap are protected or need approval, so the human decides.
+- **Status:** open
 
 ### 2026-12-20: Rename `/day` to `/session`, because there are several sessions a day
 - **Proposed by:** the human, in session (drafted by the orchestrator)
