@@ -64,13 +64,13 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** planner
 - **What:** In `.claude/agents/scout.md`, either drop `Write` and `Edit` from `tools` (the orchestrator then writes the briefing from the Scout's returned text), or keep them and add a PreToolUse hook that refuses any Scout write outside `journal/*-briefing*.md`. Separately, decide whether the Builder's `Bash` should be kept from reaching the network (for example a deny rule for `curl`/`wget` in `.claude/settings.local.json`, or running Builder commands only in a container with no network).
 - **Why and evidence:** `AGENTS.md` says the Scout "can't ... edit code" and calls tool separation "a security boundary", but the Scout's front matter is `tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch`, so it can write any file, code included; only its instructions stop it. The Builder has `Bash`, so "never reads the web" is also instruction-only. The section "How does a session in this lab work, and who does what?" (2026-12-20) has to say which half of the boundary is enforced and which is a promise. Protected files, so the human decides.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-20). Applied on `day/2026-12-20`: `scout.md` now has `tools: Read, Grep, Glob, WebSearch, WebFetch` and returns the post, its `seen.jsonl` lines and `sources.yaml` changes as text; `/day` and `/brief` have the orchestrator write them verbatim, rejecting a path outside `journal/*-briefing*.md`. For the Builder, `.claude/settings.local.json` (untracked, local) now denies `Bash(curl:*)` and `Bash(wget:*)`. That is a speed bump, not a wall: a Python or `uv` command run by the Builder can still reach the network. A container with no network for Builder commands would close it; not done. Also still instruction-only: the Planner's and Reporter's "never edit code" (they have `Write` and `Edit`), and `/approach`'s research subagents (general-purpose, with web and edit tools).
 
 ### 2026-12-20: Track `.claude/agents/` and `.claude/skills/` in git
 - **Proposed by:** planner
 - **What:** Remove `.claude/` (except `settings.local.json`) from `.git/info/exclude` and commit the agent and skill definitions, so changes to them go through `day/*` branches and the human's merge like every other protected file.
 - **Why and evidence:** Three approved 2026-12-19 proposals say "applied on disk ... `.claude/` is untracked, so these edits are on no branch". The book's session section needs to quote and link the role definitions as evidence, and an untracked file has no commit to link and no history to review. Protected paths, so the human decides.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-20). Applied on `day/2026-12-20`: the `.claude/` line was removed from `.git/info/exclude` (which still excludes `.claude/settings.local.json`, `.claude/current-exercise.md` and `CLAUDE.local.md`), and the agent and skill files were committed as they were on disk (e3af984) before the change above, so that change shows as a diff.
 
 ## Task log
 
