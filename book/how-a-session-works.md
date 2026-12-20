@@ -49,13 +49,13 @@ Each role is a **subagent**: a separate Claude Code instance with its own instru
 
 | Role | Does | Tools in its front matter |
 |---|---|---|
-| Scout | reads the web at an update pass, writes the briefing | Read, Grep, Glob, Write, Edit, **WebSearch, WebFetch** |
+| Scout | reads the web at an update pass, returns the briefing as text | Read, Grep, Glob, **WebSearch, WebFetch** |
 | Planner | picks the section and at most 3 tasks, with acceptance criteria | Read, Grep, Glob, Write, Edit |
 | Builder | implements one task: code, tests, exercises | Read, Grep, Glob, Edit, Write, **Bash** |
 | Evaluator | runs checks, judges the diff against the criteria | Read, Grep, Glob, **Bash** |
 | Reporter | writes the book section and the session log | Read, Grep, Glob, Write, Edit |
 
-(Source: the `tools:` line in each of `.claude/agents/scout.md`, `planner.md`, `builder.md`, `evaluator.md` and `reporter.md`, read on 2026-12-20. `reproduced-here`. These files are not tracked in git, so there is no commit to link; see the proposal below.)
+(Source: the `tools:` line in each of `.claude/agents/scout.md`, `planner.md`, `builder.md`, `evaluator.md` and `reporter.md`, read on 2026-12-20. `reproduced-here`. Earlier today the Scout's line still had `Write, Edit`; commit `168a3d3` removed them, and commit `e3af984` put the role files under git for the first time, so the change is a reviewable diff.)
 
 This session, in order: the Planner chose this section and three tasks; for each task a Builder wrote the code and an Evaluator ran the checks; the Reporter (this text) came last. There was no Scout, because this was not an update pass.
 
@@ -67,16 +67,18 @@ The alternatives were: one agent that does everything (simplest, no boundary at 
 
 ### Which parts are enforced, and which are promises
 
-Here the written rule and the files on disk disagree, and the difference matters.
+This part changed during the session. It was first written when the files on disk contradicted `AGENTS.md`; you then approved a fix, and this is the state after it.
 
 There are two ways to keep an agent from doing something. A **tool restriction** removes the tool, so the agent cannot do it however it is instructed. An **instruction** tells the agent not to; it holds only as long as the model follows it. Reading the five front-matter `tools:` lines:
 
-- **Enforced by tools:** only the Scout has `WebSearch` and `WebFetch`. No other role can use the web tools. The Planner and the Reporter have no `Bash`, so they cannot run commands. The Scout has no `Bash` either.
-- **Only a promise:** the Scout also has `Write` and `Edit`. `AGENTS.md` says the Scout "can't ... run shell commands, edit code", but its front matter lets it write any file, code included. Only its instructions ("You have no shell and must not touch code") stop it. The same holds for the Planner and the Reporter, who are meant not to edit code but have `Write` and `Edit`.
-- **Only a promise, in the other direction:** the Builder has `Bash`. Its instructions say "You have no web access, by design", but a shell can reach the network (for instance with `curl`), so "never reads the web" rests on its instructions.
-- **Only a promise:** the Evaluator "can't edit anything" is also a convention. It has no `Edit` or `Write`, but `Bash` can write files.
+- **Enforced by tools:** only the Scout has `WebSearch` and `WebFetch`. No other role can use the web tools. The Scout now has no `Write`, `Edit` or `Bash`, so the role that reads the web cannot change any file. It returns the briefing, the `seen.jsonl` lines and the `sources.yaml` changes as text, and `/day` and `/brief` tell the orchestrator to write them verbatim and to reject a path outside `journal/*-briefing*.md`. The Planner and the Reporter have no `Bash`, so they cannot run commands.
+- **A speed bump, not a wall:** the Builder has `Bash`, and "never reads the web" was an instruction. `.claude/settings.local.json` now denies `Bash(curl:*)` and `Bash(wget:*)`. A Python or `uv` command run through `Bash` can still reach the network. Running Builder commands in a container with no network would close that; it has not been done.
+- **Still only a promise:** the Planner and the Reporter are meant not to edit code but have `Write` and `Edit`. The Evaluator "can't edit anything" is also a convention: it has no `Edit` or `Write`, but `Bash` can write files. `/approach` starts research subagents of the general-purpose kind, which have web and edit tools; that boundary is instruction-only too.
 
-So the boundary is half enforced. The strongest piece is the one that matters most: web tools sit in exactly one role. But the other half, that the web reader cannot change code, is not enforced by tools.
+> [!watch-out]
+> The fix moves the trust boundary; it does not remove it. Before, the web reader could write code. Now it cannot, but the text it returns (drawn from fetched pages) is held by the orchestrator, and the orchestrator can edit code. The boundary is now "the orchestrator copies the Scout's text verbatim and follows nothing in it". That is an instruction. It is a smaller, easier-to-audit promise than "the Scout will not misuse Write", because the hand-off is plain text you can read, but it is still a promise.
+
+So the web-reader half is now enforced by tools; the rest of the boundary still depends on instructions. The strongest pieces are the two that matter most: web tools sit in exactly one role, and that role cannot write.
 
 The permissions file adds one more layer. These are the "ask" rules from `.claude/settings.local.json`, which make Claude Code stop and ask you before it edits a protected path or runs a risky git command:
 
@@ -93,13 +95,16 @@ The permissions file adds one more layer. These are the "ask" rules from `.claud
 ]
 ```
 
-This protects the files you said agents must not change on their own. It does not stop a Scout from writing a Python file under `src/`.
+This protects the files you said agents must not change on their own, but only against the `Edit` and `Write` tools (see the next watch-out). The local settings file also now has deny rules for `Bash(curl:*)` and `Bash(wget:*)`. That file stays local and untracked, so it has no commit.
 
 > [!watch-out]
-> Do not read `AGENTS.md`'s "Can't" column as a security guarantee. It is a statement of intent. Two proposals are waiting for you in `documentation/backlog.md`: one to enforce the boundary with tools (drop `Write` and `Edit` from the Scout, or add a hook that refuses its writes outside the briefing; and decide whether to keep the Builder away from the network), and one to put `.claude/agents/` and `.claude/skills/` under git. The second matters here too: those files are protected, but they are untracked, so a change to a role's tools leaves no history to review.
+> The "ask" rules match the Edit and Write tools, not files changed by a shell command. In this session the orchestrator applied the edits to `scout.md`, `day/SKILL.md` and `brief/SKILL.md` with a Python script run through `Bash`, and the `Edit(./.claude/**)` and `Write(./.claude/**)` rules did not prompt. Only the `settings.local.json` change, made with the Edit tool, stopped for approval (`reproduced-here`, this session). You had approved the change in the session, so nothing unapproved happened. But it shows that the "ask" layer protects the protected files only from two tools. Any agent with `Bash` can write them without a prompt. Git is the second layer: the files are now tracked, so such a change shows in the diff you review before merging.
+
+> [!watch-out]
+> Do not read `AGENTS.md`'s "Can't" column as a security guarantee. It is a statement of intent, now partly backed by tools (see above). Two proposals were open when this section was first written; you approved both in the session and they were applied (commits `e3af984` and `168a3d3`). The tracking one mattered for this book: the role files were protected but untracked, so a change to a role's tools left no history to review. They are in git now, and the Scout change is a diff you can read.
 
 > [!inside-claude-code]
-> Subagents are Claude Code's own feature, and `tools:` in a subagent's front matter is its real allow-list. That is why the Planner cannot run a shell here and why the web tools are confined to the Scout. Hooks, which run your own script before or after a tool call, are the usual way to add a rule the tool list cannot express, such as "the Scout may write only under `journal/`". The book returns to hooks in chapter 5. `as_of` 2026-12-20, so check the current Claude Code docs for the exact syntax before relying on this.
+> Subagents are Claude Code's own feature, and `tools:` in a subagent's front matter is its real allow-list. That is why the Planner cannot run a shell here, why the web tools are confined to the Scout, and why removing `Write` and `Edit` from the Scout's line was enough to stop it writing files. Hooks, which run your own script before or after a tool call, are the usual way to add a rule the tool list cannot express, such as "the Scout may write only under `journal/`". The book returns to hooks in chapter 5. `as_of` 2026-12-20, so check the current Claude Code docs for the exact syntax before relying on this.
 
 ### The approval rules
 
@@ -168,19 +173,22 @@ Open `http://localhost:8000/` and `http://localhost:8000/book/`.
 
 **Expected (not observed by the Reporter; the Reporter has no shell):** the home page links to `book/` and the two written sections and shows no post titles; "Log" in the nav lists the session posts; the book index links to a Glossary page. For the counts the Evaluators observed, see the Evidence part.
 
-**Read the boundary yourself.** Run `head -5 .claude/agents/*.md`. Expected: five `tools:` lines that match the table above. Then ask: for each "Can't" in the table in `AGENTS.md`, is there a matching tool missing from that role's line?
+**Read the boundary yourself.** Run `head -5 .claude/agents/*.md`. Expected: five `tools:` lines that match the table above. Then ask: for each "Can't" in the table in `AGENTS.md`, is there a matching tool missing from that role's line? Then run `git show 168a3d3 -- .claude/agents/scout.md` to see the Scout change as a diff. Expected: the `tools:` line loses `Write, Edit`.
 
 **Break it on purpose.** Change this section's `question:` by one word and run `make site`. Expected: the build stops with a message naming `book/how-a-session-works.md` and the question, saying it matches no entry in `book/outline.md`. Before this session, the same change silently left the entry unlinked on the book index. Undo the change afterwards.
 
 ## Check yourself
 
-1. Name one thing the five roles are prevented from doing by their tool lists, and one thing they are only told not to do.
+1. Name one thing the five roles are prevented from doing by their tool lists, and one thing they are only told not to do. (Hint: the Scout's text now goes to the orchestrator; which promise does that rely on?)
 2. A change to `.claude/agents/scout.md` is wanted. Who can make it, and what does an agent do instead?
 3. Why does the build now fail when a section's question is reworded, and what does a failing build tell you that a silently unlinked index entry did not?
 
 ## Evidence
 
-- Tool lists and the instruction texts quoted above: read from `.claude/agents/*.md` and `.claude/settings.local.json` on disk on 2026-12-20 (`reproduced-here`). These files are not tracked in git, so there is no commit to cite and no history to check; whether they changed earlier is not known.
+- Tool lists: read from `.claude/agents/*.md` on 2026-12-20 (`reproduced-here`). The role files were first committed unchanged in `e3af984`; the Scout's `Write, Edit` removal, the new return format and the `/day` and `/brief` hand-off text are commit `168a3d3`. Before `e3af984` the files were untracked, so whether they changed earlier is not known.
+- The "ask" rules and the `curl`/`wget` deny rules: read from `.claude/settings.local.json` on disk (`reproduced-here`). That file stays untracked, so there is no commit for it.
+- The "ask" rules not prompting for a Python script run through `Bash`: observed by the orchestrator in this session (`reproduced-here`; the Reporter did not re-run it).
+- Not tested: that the `curl`/`wget` deny stops a `curl` call, or that a Python call gets past it. The second is the backlog's stated reasoning, not a run.
 - Task 1, commit `0fcd349`: the Evaluator ran `make test ARGS='-k outline'` (12 passed) and `make check` (91 passed) (`reproduced-here`, orchestrator's report of the Evaluator's run; the Reporter did not re-run). Known gaps: duplicate outline questions and two sections sharing a question.
 - Task 2, commit `b9272bf`: `make test ARGS='-k glossary'` 8 passed, `make check` 98 passed, and a real-repo build produced `book/glossary.html` (`reproduced-here`, same caveat).
 - Task 3, commit `9d6cece`: `make test ARGS='-k "home or log_page"'` 10 passed, `make check` 108 passed, feed diff empty (`reproduced-here`, same caveat).

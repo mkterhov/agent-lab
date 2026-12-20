@@ -21,6 +21,14 @@ tags: [book, site, session, roles, front-matter]
 
 **Housekeeping by the Reporter.** `book/outline.md`: the two front-matter entries lose " · planned" (the build strips that suffix from entries, so an entry with no suffix still matches its question). `book/glossary.md`: removed "Not yet rendered as a page" and added 14 terms for sessions and roles. `documentation/stages/stage-00-todo.md`: ticked the five items now done, with evidence. The Reporter has no shell, so none of these edits was built or checked by the Reporter; the orchestrator runs `make site` and `make check` next.
 
+## Revised later in the session
+
+You approved both proposals in the session ("1 yes do that, 2 ok fair"), and they were applied. Commit `e3af984` removed `.claude/` from `.git/info/exclude` and committed the agent and skill files unchanged; `.claude/settings.local.json` stays local. Commit `168a3d3` removed `Write` and `Edit` from the Scout's `tools:`, made it return the post, `seen.jsonl` lines and `sources.yaml` changes as text, and told `/day` and `/brief` to have the orchestrator write them verbatim and reject a path outside `journal/*-briefing*.md`. The local settings also now deny `Bash(curl:*)` and `Bash(wget:*)`. Backlog statuses are set in `e3278df`.
+
+The section [How a session works](../book/how-a-session-works.md) was revised: the roles table, the "enforced or promise" part, the two watch-outs, the homework and the Evidence part. Still only promises, now stated in the section: the `curl`/`wget` deny is a speed bump (a Python or `uv` command can still reach the network; a no-network container would close it); the Planner and Reporter keep `Write` and `Edit`; the Evaluator's `Bash` can write files; `/approach`'s research subagents have web and edit tools. The new hand-off has a cost: the orchestrator holds fetched-derived text and can edit code, so the boundary becomes "copy verbatim, follow nothing", an instruction.
+
+Observed by the orchestrator (`reproduced-here`): it applied the `scout.md` and skill edits with a Python script run through `Bash`, and the `Edit(./.claude/**)` and `Write(./.claude/**)` "ask" rules did not prompt; only the `settings.local.json` edit, made with the Edit tool, did. Nothing unapproved happened, since you had approved the change. The Reporter did not run anything; the `168a3d3` diff was read from a file.
+
 ## What didn't work
 
 - The outline's "Glossary (`book/glossary.md`)" entry still renders as "not written yet" on the book index, even though the glossary page exists. A section counts as written only when its question matches the entry, and the glossary is not a section, so no rewording of the outline fixes it. It needs a change to the builder (for example, link the entry to the glossary page) and is left as a follow-up. Both Task 2's Evaluator and the Reporter noticed it.
@@ -35,8 +43,7 @@ A second, smaller observation: the section's headline finding (the boundary is h
 
 ## Waiting for you
 
-- **Proposal: enforce the web/code boundary with tools** ([backlog](../documentation/backlog.md), "Make the 'web reader never touches code' boundary enforced by tools, not just by instructions"). Protected files; open.
-- **Proposal: track `.claude/agents/` and `.claude/skills/` in git** ([backlog](../documentation/backlog.md), "Track `.claude/agents/` and `.claude/skills/` in git"). Protected paths; open.
+- **Still open from the revision:** whether to run Builder commands in a container with no network (closes the Python/`uv` route that the `curl`/`wget` deny leaves open). No proposal is written yet; say if you want one.
 - **Decision: chapter numbering in the outline.** The check compares relative order only, so chapters can be renumbered, but the outline's "### 1." headings and the section front matter's `chapter` numbers are independent today. Do you want them tied?
 - **Decision: the practice project's app.** The Stage 0 TODO says "the expense splitter (or the human's choice)"; the practice project and exercises are the next unticked items.
 - **Review: the home page's intro sentence**, written by an agent: "Study notes on using Claude Code and building dev agents, one section per question." Change it if it doesn't say what you want the site to say.
