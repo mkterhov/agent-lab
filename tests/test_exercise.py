@@ -1,10 +1,12 @@
-"""`make exercise NAME=...` puts practice/ back at an exercise's starting state.
+"""`make exercise NAME=...` creates the exercise's own folder and git repo outside the lab.
 
-Every test builds its own small git repo: a practice tree, an answer key under
-evals/, a file outside both, and one fixture exercise whose starting state is
-the first commit. Nothing here touches the real repo.
+Every test builds its own small lab repo in tmp_path: a practice tree, an answer
+key and a settings template under evals/, the lab's instruction files, and one
+fixture exercise whose starting state is the first commit. Exercise folders go
+to tmp_path too. Nothing here touches the real repo or writes outside tmp_path.
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -15,9 +17,24 @@ from typing import Any
 
 import pytest
 
-from agent_lab.exercise import ExerciseError, list_exercises, main, restore
+from agent_lab.exercise import ExerciseError, create, list_exercises, main
 
 NAME = "01-fixture"
+# The lab's path on the host, as Docker passes it in; in the container the lab is elsewhere.
+HOST_LAB = "/home/u/projects/agent-lab"
+# The folder name Claude Code uses for that path under ~/.claude/projects/ (form observed here).
+HOST_LAB_KEY = "-home-u-projects-agent-lab"
+OTHER_START = "1234567890abcdef1234567890abcdef12345678"
+TEMPLATE_TEXT = """{
+  "permissions": {
+    "deny": [
+      "Read(/{{LAB_DIR}}/**)",
+      "Edit(/{{LAB_DIR}}/**)",
+      "Read(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)"
+    ]
+  }
+}
+"""
 
 
 def git(root: Path, *args: str) -> str:
@@ -44,34 +61,72 @@ def files_under(root: Path, skip: str | None = None) -> dict[str, bytes]:
     }
 
 
-# Audit hooks can't be removed once added, so one hook watches whichever folder is set here.
-_watched: list[str] = []
-_touched: list[str] = []
+def snapshot(root: Path) -> tuple[set[str], dict[str, bytes]]:
+    """Every entry below root (folders too) and every file's bytes, to show nothing was written."""
+    return {str(path.relative_to(root)) for path in root.rglob("*")}, files_under(root)
+
+
+# An audit hook sees every file operation Python makes (open, mkdir, rename,
+# subprocess...). Hooks can't be removed, so one hook records into whichever
+# list is set here, only while a test is watching.
+_log: list[list[tuple[str, tuple[Any, ...]]]] = []
+WRITE_EVENTS = {
+    "os.mkdir",
+    "os.rename",
+    "os.replace",
+    "os.remove",
+    "os.rmdir",
+    "os.chmod",
+    "os.utime",
+    "os.symlink",
+    "os.link",
+    "os.truncate",
+    "shutil.rmtree",
+    "shutil.move",
+    "tempfile.mkdtemp",
+}
+WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
 
 
 def _audit(event: str, args: tuple[Any, ...]) -> None:
-    if not _watched:
-        return
-    values = [*args, *(a for arg in args if isinstance(arg, list | tuple) for a in arg)]
-    for value in values:
-        if isinstance(value, str | os.PathLike):
-            path = os.path.abspath(os.fspath(value))
-            if path == _watched[0] or path.startswith(_watched[0] + os.sep):
-                _touched.append(f"{event} {path}")
+    if _log and (event in ("open", "subprocess.Popen") or event.startswith(("os.", "shutil."))):
+        _log[0].append((event, args))
 
 
 sys.addaudithook(_audit)
 
 
 @contextmanager
-def watching(folder: Path) -> Iterator[list[str]]:
-    """Record every audited operation (open, listdir, scandir, remove, subprocess...) on folder."""
-    _touched.clear()
-    _watched[:] = [str(folder)]
+def auditing() -> Iterator[list[tuple[str, tuple[Any, ...]]]]:
+    events: list[tuple[str, tuple[Any, ...]]] = []
+    _log[:] = [events]
     try:
-        yield _touched
+        yield events
     finally:
-        _watched.clear()
+        _log.clear()
+
+
+def paths_in(args: tuple[Any, ...]) -> list[str]:
+    """Absolute forms of every path-like argument, one level into lists (subprocess args)."""
+    values = [*args, *(a for arg in args if isinstance(arg, list | tuple) for a in arg)]
+    return [os.path.abspath(os.fspath(v)) for v in values if isinstance(v, str | os.PathLike)]
+
+
+def under(path: str, folder: Path) -> bool:
+    return path == str(folder) or path.startswith(str(folder) + os.sep)
+
+
+def write_targets(event: str, args: tuple[Any, ...]) -> list[str]:
+    """The paths a write-like event changes: an open for writing, a mkdir, a rename..."""
+    if event == "open":
+        mode, flags = args[1], args[2]
+        writing = (isinstance(mode, str) and any(c in mode for c in "wax+")) or bool(
+            isinstance(flags, int) and flags & WRITE_FLAGS
+        )
+        return paths_in(args[:1]) if writing else []
+    if event in ("os.rename", "os.replace", "shutil.move"):
+        return paths_in(args[:2])
+    return paths_in(args[:1]) if event in WRITE_EVENTS else []
 
 
 @pytest.fixture
@@ -81,8 +136,17 @@ def repo(tmp_path: Path) -> Path:
     git(root, "init", "-q")
     write(root / "practice/app/core.py", "def total():\n    return 1\n")
     write(root / "practice/tests/test_core.py", "def test_total():\n    assert True\n")
+    write(root / "practice/run.sh", "#!/bin/sh\necho run\n")
+    (root / "practice/run.sh").chmod(0o755)
+    # The start commit already holds another exercise and lab settings in practice/.
+    write(root / "practice/exercises/00-earlier/README.md", "# An earlier exercise\n")
+    write(root / "practice/exercises/00-earlier/start", OTHER_START + "\n")
+    write(root / "practice/.claude/settings.json", '{"lab": "own settings"}\n')
     write(root / "evals/datasets/practice/01-fixture.jsonl", '{"answer": "secret"}\n')
-    write(root / "README.md", "the lab\n")
+    write(root / "evals/graders/practice/exercise-settings.json", TEMPLATE_TEXT)
+    write(root / "AGENTS.md", "lab rules\n")
+    write(root / "CLAUDE.md", "lab claude\n")
+    write(root / "CLAUDE.local.md", "@AGENTS.md\n")
     git(root, "add", ".")
     git(root, "commit", "-q", "-m", "starting state")
     start = git(root, "rev-parse", "HEAD")
@@ -96,110 +160,236 @@ def repo(tmp_path: Path) -> Path:
     return root
 
 
-def starting_state(root: Path) -> dict[str, bytes]:
-    return {
+@pytest.fixture
+def into(tmp_path: Path) -> Path:
+    return tmp_path / "outside" / "agent-lab-practice"
+
+
+def template(repo: Path) -> Path:
+    return repo / "evals/graders/practice/exercise-settings.json"
+
+
+def start_of(repo: Path) -> str:
+    return (repo / f"practice/exercises/{NAME}/start").read_text().strip()
+
+
+def make(repo: Path, into: Path, name: str = NAME, replace: bool = False) -> Path:
+    return create(repo, name, into, template(repo), HOST_LAB, replace)
+
+
+def expected_settings() -> str:
+    return TEMPLATE_TEXT.replace("{{LAB_DIR}}", HOST_LAB).replace(
+        "{{LAB_PROJECT_KEY}}", HOST_LAB_KEY
+    )
+
+
+def test_exercise_folder_is_the_starting_state_plus_brief_and_settings(
+    repo: Path, into: Path
+) -> None:
+    dest = make(repo, into)
+
+    assert dest == into / NAME
+    assert files_under(dest, skip=".git") == {
         "app/core.py": b"def total():\n    return 1\n",
         "tests/test_core.py": b"def test_total():\n    assert True\n",
+        "run.sh": b"#!/bin/sh\necho run\n",
+        "EXERCISE.md": b"# Fixture exercise\n",
+        ".claude/settings.json": expected_settings().encode(),
     }
+    assert os.access(dest / "run.sh", os.X_OK)
+    assert not (dest / "exercises").exists()
+    everything = b"".join(files_under(dest).values())
+    assert OTHER_START.encode() not in everything
+    assert b"lab rules" not in everything and b"lab claude" not in everything
+    assert b'"lab": "own settings"' not in everything
 
 
-def practice_without_kept_dirs(root: Path) -> dict[str, bytes]:
-    files = files_under(root / "practice")
-    return {
-        path: data
-        for path, data in files.items()
-        if not path.startswith(("exercises/", ".claude/"))
-    }
+def test_exercise_folder_has_one_clean_commit_and_no_lab_history(repo: Path, into: Path) -> None:
+    dest = make(repo, into)
+
+    assert git(dest, "rev-list", "--count", "HEAD") == "1"
+    assert git(dest, "status", "--porcelain") == ""
+    assert git(dest, "rev-parse", "--show-toplevel") == str(dest)
+    objects = subprocess.run(
+        ["git", "-C", str(dest), "cat-file", "--batch-all-objects", "--batch"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    start = start_of(repo)
+    assert start[:7].encode() not in objects
+    assert git(repo, "rev-parse", "HEAD")[:7].encode() not in objects
 
 
-def test_exercise_restore_undoes_edits_and_removes_stray_files(repo: Path) -> None:
-    write(repo / "practice/app/core.py", "def total():\n    return 99  # the human's edit\n")
-    write(repo / "practice/app/stray.py", "STRAY = 1\n")
-    write(repo / "practice/notes/new.txt", "scratch\n")
-    write(repo / "practice/expenses.db", "not really sqlite\n")
+def test_exercise_settings_are_the_template_with_the_lab_path(repo: Path, into: Path) -> None:
+    dest = make(repo, into)
 
-    restore(repo, NAME)
-
-    assert practice_without_kept_dirs(repo) == starting_state(repo)
-    assert not (repo / "practice/notes").exists()
-
-
-def test_exercise_restore_keeps_briefs_and_practice_guardrails(repo: Path) -> None:
-    write(repo / "practice/.claude/settings.json", '{"permissions": {}}\n')
-    briefs = files_under(repo / "practice/exercises")
-
-    restore(repo, NAME)
-
-    assert files_under(repo / "practice/exercises") == briefs
-    assert (repo / "practice/.claude/settings.json").read_text() == '{"permissions": {}}\n'
+    text = (dest / ".claude/settings.json").read_text()
+    assert text == expected_settings()
+    deny = json.loads(text)["permissions"]["deny"]
+    assert "Read(//home/u/projects/agent-lab/**)" in deny
+    assert "Read(~/.claude/projects/-home-u-projects-agent-lab/**)" in deny
+    assert "{{" not in text
 
 
-def test_exercise_restore_changes_nothing_outside_practice(repo: Path) -> None:
-    write(repo / "practice/app/core.py", "edited\n")
-    write(repo / "README.md", "an uncommitted edit outside practice\n")
-    write(repo / "src/untracked.py", "x = 1\n")
-    git(repo, "add", "README.md")  # a staged change: the index must survive too
-    before = files_under(repo, skip="practice")
+def test_exercise_settings_that_are_not_json_fail_before_writing(
+    repo: Path, into: Path, tmp_path: Path
+) -> None:
+    write(template(repo), '{"deny": [}\n')
+    before = snapshot(tmp_path)
 
-    restore(repo, NAME)
+    with pytest.raises(ExerciseError, match="not valid JSON"):
+        make(repo, into)
+    assert snapshot(tmp_path) == before
 
-    assert files_under(repo, skip="practice") == before
+
+def test_exercise_existing_folder_is_left_alone_without_replace(
+    repo: Path, into: Path, tmp_path: Path
+) -> None:
+    dest = make(repo, into)
+    write(dest / "app/core.py", "the human's work\n")
+    before = snapshot(tmp_path)
+
+    with pytest.raises(ExerciseError, match="already exists"):
+        make(repo, into)
+    assert snapshot(tmp_path) == before
 
 
-def test_exercise_restore_never_reads_or_writes_evals(repo: Path) -> None:
-    evals = repo / "evals"
-    before = files_under(evals)
-    # In this process, an audit hook records any file operation on evals/. In
-    # subprocesses (git), taking away the folder's permissions makes a read fail.
-    os.chmod(evals, 0)
-    try:
-        with watching(evals) as touched:
-            restore(repo, NAME)
-    finally:
-        os.chmod(evals, 0o755)
+def test_exercise_replace_starts_the_folder_over(repo: Path, into: Path) -> None:
+    dest = make(repo, into)
+    write(dest / "app/core.py", "the human's work\n")
+    write(dest / "notes.txt", "scratch\n")
 
-    assert touched == []
-    assert files_under(evals) == before
-    assert practice_without_kept_dirs(repo) == starting_state(repo)
+    make(repo, into, replace=True)
+
+    assert (dest / "app/core.py").read_text() == "def total():\n    return 1\n"
+    assert not (dest / "notes.txt").exists()
+    assert git(dest, "rev-list", "--count", "HEAD") == "1"
+    assert sorted(p.name for p in into.iterdir()) == [NAME]  # no scratch folder left behind
+
+
+@pytest.mark.parametrize("where", ["lab", "lab/practice", "host-lab/sub", "around-lab"])
+def test_exercise_refuses_a_destination_inside_the_lab(
+    repo: Path, tmp_path: Path, where: str
+) -> None:
+    # "host-lab" plays the lab's path on the host, as Docker would pass it in.
+    # "around-lab" makes the exercise folder an ancestor of that host path.
+    lab_dir = {
+        "host-lab/sub": tmp_path / "host-lab",
+        "around-lab": tmp_path / "around-lab" / NAME / "lab",
+    }.get(where, Path(HOST_LAB))
+    target = tmp_path / where
+    before = snapshot(tmp_path)
+
+    with pytest.raises(ExerciseError, match="inside the lab checkout"):
+        create(repo, NAME, target, template(repo), str(lab_dir))
+    assert snapshot(tmp_path) == before
 
 
 def test_exercise_unknown_name_fails_and_lists_the_exercises(
-    repo: Path, capsys: pytest.CaptureFixture[str]
+    repo: Path, into: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     write(repo / "practice/exercises/02-other/start", git(repo, "rev-parse", "HEAD") + "\n")
-    before = files_under(repo)
+    before = snapshot(tmp_path)
 
-    code = main(["--root", str(repo), "nope"])
+    code = main(["--root", str(repo), "--into", str(into), "--lab-dir", HOST_LAB, "03-nope"])
 
     out = capsys.readouterr().out
     assert code != 0
-    assert "unknown exercise 'nope'" in out
+    assert "unknown exercise '03-nope'" in out
     assert "01-fixture" in out and "02-other" in out
-    assert files_under(repo) == before
+    assert snapshot(tmp_path) == before
 
 
-def test_exercise_names_cannot_escape_the_exercises_folder(repo: Path) -> None:
+@pytest.mark.parametrize("name", ["", "../../evals", "1-x", "01-X", f"{NAME}/..", "01-a b"])
+def test_exercise_malformed_names_fail_before_writing(
+    repo: Path, into: Path, tmp_path: Path, name: str
+) -> None:
+    before = snapshot(tmp_path)
+
     with pytest.raises(ExerciseError, match="unknown exercise"):
-        restore(repo, "../../evals")
+        make(repo, into, name=name)
+    assert snapshot(tmp_path) == before
 
 
-def test_exercise_with_a_missing_start_commit_fails_clearly(repo: Path) -> None:
+def test_exercise_missing_template_fails_and_names_it(
+    repo: Path, into: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    template(repo).unlink()
+    before = snapshot(tmp_path)
+
+    code = main(["--root", str(repo), "--into", str(into), "--lab-dir", HOST_LAB, NAME])
+
+    assert code != 0
+    assert "evals/graders/practice/exercise-settings.json is missing" in capsys.readouterr().out
+    assert snapshot(tmp_path) == before
+
+
+def test_exercise_missing_start_commit_fails_before_writing(
+    repo: Path, into: Path, tmp_path: Path
+) -> None:
     write(repo / f"practice/exercises/{NAME}/start", "0" * 40 + "\n")
-    write(repo / "practice/app/core.py", "the human's edit\n")
+    before = snapshot(tmp_path)
 
     with pytest.raises(ExerciseError, match="not in this clone"):
-        restore(repo, NAME)
-    assert (repo / "practice/app/core.py").read_text() == "the human's edit\n"
+        make(repo, into)
+    assert snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("lab_dir", ["", "relative/lab"])
+def test_exercise_needs_the_labs_absolute_host_path(
+    repo: Path, into: Path, tmp_path: Path, lab_dir: str
+) -> None:
+    before = snapshot(tmp_path)
+
+    with pytest.raises(ExerciseError, match="must be absolute"):
+        create(repo, NAME, into, template(repo), lab_dir)
+    assert snapshot(tmp_path) == before
+
+
+def test_exercise_reads_nothing_under_evals_but_the_template(repo: Path, into: Path) -> None:
+    evals = repo / "evals"
+    datasets = evals / "datasets"
+    before = files_under(evals)
+    # In this process the audit hook records any operation on evals/. In
+    # subprocesses (git), taking away the answer keys' permissions makes a read fail.
+    os.chmod(datasets, 0)
+    try:
+        with auditing() as events:
+            make(repo, into)
+    finally:
+        os.chmod(datasets, 0o755)
+
+    touched = {path for _, args in events for path in paths_in(args) if under(path, evals)}
+    assert touched == {str(template(repo))}
+    assert files_under(evals) == before
+
+
+def test_exercise_leaves_the_lab_unchanged_and_writes_only_into_its_folder(
+    repo: Path, into: Path
+) -> None:
+    status = git(repo, "status", "--porcelain")
+    before = snapshot(repo)
+
+    with auditing() as events:
+        make(repo, into)
+
+    assert snapshot(repo) == before
+    assert git(repo, "status", "--porcelain") == status
+    writes = {path for event, args in events for path in write_targets(event, args)}
+    assert any(under(path, into / NAME) for path in writes), "the hook saw no writes"
+    # into.parent is made too, because into doesn't exist yet.
+    assert {path for path in writes if not under(path, into.parent)} == set()
+
+
+def test_exercise_cli_creates_and_reports(
+    repo: Path, into: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["--root", str(repo), "--into", str(into), "--lab-dir", HOST_LAB, NAME])
+
+    assert code == 0
+    assert f"created {into / NAME}" in capsys.readouterr().out
+    assert (into / NAME / "EXERCISE.md").is_file()
 
 
 def test_exercise_list_is_empty_without_an_exercises_folder(tmp_path: Path) -> None:
     assert list_exercises(tmp_path) == []
-
-
-def test_exercise_cli_restores_and_reports(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    write(repo / "practice/app/core.py", "edited\n")
-
-    assert main(["--root", str(repo), NAME]) == 0
-
-    assert "restored practice/ to 01-fixture" in capsys.readouterr().out
-    assert practice_without_kept_dirs(repo) == starting_state(repo)
