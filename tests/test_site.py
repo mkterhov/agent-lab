@@ -252,6 +252,18 @@ def section(
     return f"---\n{front}---\n\n{body or f'Body of {title}.'}\n"
 
 
+# Every section must answer an outline entry, in the outline's order; "What is Evil?" is
+# for the escaping test, which adds a section after Context.
+BOOK_OUTLINE = """\
+# Outline
+
+- What is Reading? · planned
+- What is The loop? · planned
+- What is Context? · planned
+- What is Evil? · planned
+"""
+
+
 @pytest.fixture
 def book(lab: Path) -> Path:
     """Three sections written out of order, plus the files that are not sections."""
@@ -260,7 +272,7 @@ def book(lab: Path) -> Path:
     (directory / "loop.md").write_text(section("The loop", 1, 1, 1))
     (directory / "reading.md").write_text(section("Reading", 0, 0, 1))
     (directory / "context.md").write_text(section("Context", 1, 1, 2))
-    (directory / "outline.md").write_text("# Outline\n\n- How do I read this book? · planned\n")
+    (directory / "outline.md").write_text(BOOK_OUTLINE)
     (directory / "glossary.md").write_text("# Glossary\n")
     (directory / "README.md").write_text("# Book\n")
     return lab
@@ -474,6 +486,58 @@ def test_book_index_of_the_real_repo_builds(tmp_path: Path) -> None:
     page = (tmp_path / "site" / "book" / "index.html").read_text()
     assert "Piece I: Using Claude Code expertly" in page
     assert "How do I read this book?" in page
+
+
+# --- Sections tied to the outline ------------------------------------------------------
+
+
+def test_outline_rejects_a_section_whose_question_is_not_in_it(book: Path) -> None:
+    (book / "book" / "stray.md").write_text(section("Stray", 1, 1, 3))
+    with pytest.raises(SiteError, match=r"stray\.md: question 'What is Stray\?' matches no entry"):
+        build(book, book / "site", TODAY, env={})
+
+
+def test_outline_rejects_sections_in_the_reverse_of_its_order(book: Path) -> None:
+    # The outline lists The loop before Context; the front matter puts Context first.
+    (book / "book" / "loop.md").write_text(section("The loop", 1, 1, 2))
+    (book / "book" / "context.md").write_text(section("Context", 1, 1, 1))
+    with pytest.raises(SiteError, match=r"context\.md.*loop\.md") as error:
+        build(book, book / "site", TODAY, env={})
+    assert "outline" in str(error.value)
+
+
+def test_outline_compares_relative_order_not_chapter_numbers(book: Path) -> None:
+    # Chapter numbers far apart and unrelated to the outline's headings still agree in order.
+    (book / "book" / "loop.md").write_text(section("The loop", 3, 40, 7))
+    (book / "book" / "context.md").write_text(section("Context", 3, 41, 1))
+    build(book, book / "site", TODAY, env={})
+
+
+def test_outline_agreeing_sections_build_with_previous_and_next(book: Path) -> None:
+    out = book / "site"
+    build(book, out, TODAY, env={})
+    loop = (out / "book" / "loop.html").read_text()
+    assert _nav_link(loop, "prev") == "/book/reading.html"
+    assert _nav_link(loop, "next") == "/book/context.html"
+
+
+def test_outline_with_entries_and_no_sections_builds(lab: Path) -> None:
+    (lab / "book").mkdir()
+    (lab / "book" / "outline.md").write_text(OUTLINE)
+    build(lab, lab / "site", TODAY, env={})
+
+
+def test_outline_rejects_sections_when_there_is_no_outline(lab: Path) -> None:
+    (lab / "book").mkdir()
+    (lab / "book" / "loop.md").write_text(section("The loop", 0, 0, 1))
+    message = r"loop\.md: question 'What is The loop\?' matches no entry"
+    with pytest.raises(SiteError, match=message):
+        build(lab, lab / "site", TODAY, env={})
+
+
+def test_outline_of_the_real_repo_matches_its_sections(tmp_path: Path) -> None:
+    build(ROOT, tmp_path / "site", TODAY, env={})
+    assert (tmp_path / "site" / "book" / "how-to-read-this-book.html").exists()
 
 
 # --- Callouts --------------------------------------------------------------------------

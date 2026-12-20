@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import itertools
 import os
 import re
 import shutil
@@ -384,8 +385,12 @@ def load_outline(path: Path, sections: list[Section]) -> list[OutlineHeading]:
     A section is written when its `question` equals the entry's text without the
     " · planned" suffix. Lines that are not headings or entries (the title, intro
     paragraphs) are not part of the outline's structure and are skipped.
+
+    `sections` must be in reading order (as `load_sections` returns them); see
+    `check_sections_follow_outline` for what makes the build fail.
     """
     if not path.is_file():
+        check_sections_follow_outline([], sections, path)
         return []
     by_question = {section.question: section for section in sections}
     headings: list[OutlineHeading] = []
@@ -404,7 +409,42 @@ def load_outline(path: Path, sections: list[Section]) -> list[OutlineHeading]:
             entries.append(OutlineEntry(question, by_question.get(question)))
     if level or entries:
         headings.append(OutlineHeading(level, text, tuple(entries)))
+    questions = [entry.question for heading in headings for entry in heading.entries]
+    check_sections_follow_outline(questions, sections, path)
     return headings
+
+
+def check_sections_follow_outline(
+    questions: list[str], sections: list[Section], path: Path
+) -> None:
+    """Fail unless every section answers an outline entry, in the outline's order.
+
+    The outline is the plan and the front matter is where a section says it sits, so
+    the two can drift apart. Only the relative order is compared: the front matter's
+    (piece, chapter, order) numbers need not match the outline's headings, as long as
+    reading the sections in that order visits their entries from top to bottom.
+    `sections` must already be in reading order. Files are named relative to the
+    outline's folder, which is where `load_sections` found them.
+    """
+    first_index: dict[str, int] = {}
+    for index, question in enumerate(questions):
+        first_index.setdefault(question, index)
+
+    def file(section: Section) -> Path:
+        return path.parent / f"{section.slug}.md"
+
+    for section in sections:
+        if section.question not in first_index:
+            raise SiteError(
+                f"{file(section)}: question {section.question!r} matches no entry in {path}"
+            )
+    for earlier, later in itertools.pairwise(sections):
+        if first_index[earlier.question] > first_index[later.question]:
+            raise SiteError(
+                f"{file(earlier)} {earlier.position} comes before {file(later)} "
+                f"{later.position} in reading order, but {path} lists {later.question!r} "
+                f"before {earlier.question!r}; fix the front matter or the outline"
+            )
 
 
 def load_note(path: Path) -> Note:
