@@ -184,5 +184,6 @@ Open `http://localhost:8000/` and `http://localhost:8000/book/`.
 - Task 1, commit `0fcd349`: the Evaluator ran `make test ARGS='-k outline'` (12 passed) and `make check` (91 passed) (`reproduced-here`, orchestrator's report of the Evaluator's run; the Reporter did not re-run). Known gaps: duplicate outline questions and two sections sharing a question.
 - Task 2, commit `b9272bf`: `make test ARGS='-k glossary'` 8 passed, `make check` 98 passed, and a real-repo build produced `book/glossary.html` (`reproduced-here`, same caveat).
 - Task 3, commit `9d6cece`: `make test ARGS='-k "home or log_page"'` 10 passed, `make check` 108 passed, feed diff empty (`reproduced-here`, same caveat).
-- Not yet observed: a browser view of the home page or the glossary, and a `make check` run after this section was added (the orchestrator runs it after the Reporter).
+- After this section was added, the orchestrator ran `make site` (3 posts, `site/book/` with `glossary.html`, `how-a-session-works.html`, `how-to-read-this-book.html`, `index.html`) and `make check` (exit 0, 108 passed) on branch `day/2026-12-20` (`reproduced-here`).
+- Not yet observed: a browser view of the home page or the glossary.
 - The explanation of why separating roles reduces prompt-injection risk is design reasoning from `AGENTS.md`, not something measured here. Nothing in the lab has tested whether a Scout can be made to write code by injected text.
