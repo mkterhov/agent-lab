@@ -24,10 +24,10 @@ Evidence:
   - The human chose the expense splitter (session 2026-12-20).
 - [x] `make exercise NAME=<nn-slug>` restores an exercise's starting state (test that it undoes changes)
   - Replaced by the decision [Exercises run outside the lab](../decisions/2026-12-20-exercises-run-outside-the-lab.md); this item stays checked for its old behavior (0cc4bfc). Reworded 2026-12-21 with the human's approval.
-- [ ] `make exercise NAME=<nn-slug>` creates an exercise's folder outside the lab with a one-commit history (tests)
-  - Built in 5568a12 and 88b823d (39 exercise tests, 8 of 8 mutants killed), wired to `make` in b7414c8. Left unchecked: through `make`, only refusals were observed (`NAME=nope` exit 2; 16 injection payloads, no marker; host folder empty). No folder has been made by `make exercise`, because no exercise exists and the settings template isn't written. Check it when the first real folder is made.
-- [ ] `make grade NAME=<nn-slug>` runs hidden tests on a copy of the exercise folder (tests)
-  - Built in 896f33d and f701b0f (42 grade tests, 5 of 5 mutants killed), wired in b7414c8. Left unchecked: only `make grade NAME=nope` (exit 2) was observed through Docker; no real grade has been run.
+- [x] `make exercise NAME=<nn-slug>` creates an exercise's folder outside the lab with a one-commit history (tests)
+  - Built in 5568a12 and 88b823d (39 exercise tests, 8 of 8 mutants killed), wired to `make` in b7414c8. Checked 2026-12-21 on `01-vague-bug` (6487d53): the Evaluator's `make exercise NAME=01-vague-bug` with a scratch `LAB_PRACTICE_DIR` exited 0; the folder had `EXERCISE.md`, a `.claude/settings.json` with 6 deny rules (3 for the lab path, 3 for the transcript folder), no `exercises/`, `AGENTS.md` or `CLAUDE*.md`, one commit, clean status, and no trace of the start hash (`reproduced-here`).
+- [x] `make grade NAME=<nn-slug>` runs hidden tests on a copy of the exercise folder (tests)
+  - Built in 896f33d and f701b0f (42 grade tests, 5 of 5 mutants killed), wired in b7414c8. Checked 2026-12-21 on `01-vague-bug` (029ce3a): start state "not passed, 3 of 6" (make exit 2, grader exit 1); with the reference patch "passed, 6 of 6"; a sorted listing of every file with sha256 (148 lines, `.git` included) identical before and after each of three grades; the Evaluator's own differently placed fix also passed 6 of 6; nothing collected under `evals/`; `make check` 192 passed (`reproduced-here`).
 - [x] **Human task:** approve `evals/graders/practice/exercise-settings.json`, the settings template for exercise folders (approved in principle 2026-12-21; draft approved by the human and written verbatim on `session/2026-12-21-exercise-settings`, 2026-12-21)
 - [ ] A session started in an exercise folder can't read the lab (canary check, recorded in the session log)
 
@@ -38,7 +38,8 @@ Evidence:
 
 ## Exercises
 
-- [ ] Exercise 01: a vague bug report (context). Brief, starting state and answer key.
+- [x] Exercise 01: a vague bug report (context). Brief, starting state and answer key.
+  - Brief and `start` file 6487d53, start commit c148c3b, restore 5f1e656, key written unread with the human's approval 5f5fced, first real grade 029ce3a (`reproduced-here`, the Evaluator's re-runs; numbers above). Not yet done by the human; the answer-key approval item below stays open, because the human approved writing the key unread, not its content.
 - [ ] Exercise 02: a small feature across several files (planning). Brief, starting state and answer key.
 - [ ] Exercise 03: a refactor with a trap (checking output). Brief, starting state and answer key.
 - [ ] **Human task:** approve the answer keys under `evals/datasets/practice/` (protected)

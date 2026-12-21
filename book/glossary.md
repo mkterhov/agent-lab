@@ -48,5 +48,8 @@ Terms the book uses, with where they first appear.
 - **Leak** (of an answer): a route to the answer that a deny rule doesn't close: git history, instruction files in parent folders, published text.
 - **Skipped is not passed**: the grading rule that a skipped, xfailed, errored or missing test, a crash or a timeout never counts as a pass.
 - **JUnit report**: the XML file pytest writes with each test's outcome; the grader reads results from it. Graded code can forge it, which is why the diff must be read.
+- **Start commit**: the commit whose `practice/` tree is an exercise's starting state, named in the exercise's `start` file. It stays in the lab's history, so the human who will do the exercise doesn't open it. See [The practice project](the-practice-project.html).
+- **Reference fix**: a patch, kept with the answer key, that makes all of an exercise's hidden tests pass. It proves the exercise is solvable and the key works; it is not the only accepted fix.
+- **Spoiler-free reporting**: splitting each agent's report into a part safe for the human who will do the exercise and a part for the orchestrator alone.
 - **Mutant** (see mutation testing): one deliberate small breakage of the code. Killed if a test fails, a survivor if none does.
 - **Tool restriction**: removing a tool from an agent's `tools:` list, so it cannot do something however it is instructed. Compare an instruction, which holds only while the model follows it.
