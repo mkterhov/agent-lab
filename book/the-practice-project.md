@@ -15,14 +15,16 @@ What is the practice project, and how do I start an exercise?
 
 ## Where it fits
 
-This is the third and last section of the front matter. [How do I read this book?](how-to-read-this-book.html) explained the pages, and [How a session works](how-a-session-works.html) explained the machinery that writes them, including the "exercise" session type, which was marked "not run yet". This section builds the thing an exercise session runs on. Piece I comes next: every exercise in it starts from the code described here, and the dev agents of Piece II are tested against it too. No exercise exists yet, so this section describes the ground, the tools and the rules, not a finished exercise.
+This is the third and last section of the front matter. [How do I read this book?](how-to-read-this-book.html) explained the pages, and [How a session works](how-a-session-works.html) explained the machinery that writes them, including the "exercise" session type, which was marked "not run yet". This section builds the thing an exercise session runs on. Piece I comes next: every exercise in it starts from the code described here, and the dev agents of Piece II are tested against it too. One exercise now exists (`01-vague-bug`), so this section describes the ground, the tools and the rules, and how the first exercise was made without spoiling it for you.
 
 **Revised 2026-12-21.** The first version said an exercise is restored into `practice/` inside the lab. That design was dropped in session 3 of 2026-12-20 (branch `day/2026-12-20-3`; it ran past midnight, which is why this revision and its log are dated 2026-12-21). An exercise now gets its own folder outside the lab, and a script grades it. Most of this page's second half is about why, and what is and isn't built.
 
 **Revised again 2026-12-21 (a second session that day, branch `session/2026-12-21-practice-project-wiring`).** The two tools are now wired to `make`, with a Docker mount for the outside folder, and the settings template is drafted for your review. See "Wiring it to `make`" and "The settings template: a draft".
 
+**Revised a third time 2026-12-21 (branch `session/2026-12-21-first-exercise`).** The first exercise exists, with its brief, a starting state and an answer key, and `make exercise` and `make grade` ran end to end on it for the first time. See "The first exercise, made without spoiling you". This section never says what the bug is, because you will do that exercise.
+
 > [!note]
-> **Status in one paragraph.** `make exercise NAME=...` and `make grade NAME=...` exist and reach a folder on your machine outside the repo (`~/agent-lab-practice` by default). Only the refusals were run through them: an unknown name, and 16 crafted names that try to run shell commands. **No exercise exists, so no folder has been made by `make exercise` and nothing has been graded through `make grade`.** `make exercise` also refuses to create anything until the settings template (a protected file) is approved and written; it is a draft in `documentation/backlog.md`. Nothing here has been tried on a real Claude Code session.
+> **Status in one paragraph.** `make exercise NAME=...` and `make grade NAME=...` exist and reach a folder on your machine outside the repo (`~/agent-lab-practice` by default). **One exercise exists, `01-vague-bug`, and the Evaluator ran both commands on it** in scratch folders (details below, `reproduced-here`). The settings template was approved and written on an earlier branch. **Still unverified: that a Claude Code session started in an exercise folder can't read the lab.** That canary check waits for you.
 
 ## The explanation
 
@@ -255,7 +257,7 @@ Side effects of the new `test` recipe: pytest's output loses its colour (`-T`, n
 
 ### The settings template: a draft
 
-The exercise folder gets a `.claude/settings.json` from a template, and the template is a protected file (`evals/graders/**`). A protected file is not written first and reviewed after. The Builder wrote the content into the backlog proposal, as text, for you to approve; the file itself isn't written. The draft has six deny rules:
+The exercise folder gets a `.claude/settings.json` from a template, and the template is a protected file (`evals/graders/**`). A protected file is not written first and reviewed after. The Builder wrote the content into the backlog proposal, as text, for you to approve. (You approved it and the file was written on the branch `session/2026-12-21-exercise-settings`; this section describes the draft as it was reviewed.) The draft has six deny rules:
 
 ```json
 {
@@ -313,6 +315,58 @@ passed = not problem and passing == len(cases)
 > [!question]
 > **Should the grader be protected, like the answer keys?** The hidden tests are protected (`evals/datasets/**`). But `grade.py` isn't, and an agent that could edit the runner could make it report a pass whatever the tests say. Today only the lab's Builder edits it, on a branch you review. The risk grows in Piece II, when dev agents are graded by the same runner. This is in `documentation/backlog.md`, waiting for you.
 
+### The first exercise, made without spoiling you
+
+The first exercise is `01-vague-bug`. Its skill is **giving Claude Code the right context**. Here is everything the brief says about it (`practice/exercises/01-vague-bug/README.md`, abridged):
+
+```markdown
+> We used the splitter for a weekend away. On the last day someone ran
+> `balances` and it said a couple of us were owed money, but `settle` told
+> those same people to pay. [...] It was only a small amount, a coffee run or so.
+> I don't have the exact commands any more.
+
+## Done looks like
+- `balances` and `settle` agree: anyone `settle` tells to pay is shown as
+  owing in `balances`, with the right amount.
+- The existing tests still pass, and a new test shows the problem is fixed.
+```
+
+That is all this book will say about it. The brief is a **symptom** seen through the CLI, with no file, function or cause named, because a vague report is the point: before you ask for a fix, you have to turn it into steps, an expectation and an observation.
+
+**The problem: you must do the exercise, so the book can't tell you the answer.** Making an exercise means someone writes down the bug, plants it and writes tests for it. In this lab the agents do that, and you do the exercise later. So the session had to build it in a way that kept you unspoiled. The mechanics, each from the diff and the task log:
+
+1. **A start commit and a restore commit.** One commit plants the problem in `practice/splitter/` (`c148c3b`), and the next restores `practice/` to the clean app (`5f1e656`), so the working tree on `main` is never broken. The exercise's `start` file names the planted commit:
+
+   ```
+   c148c3b7e3092416607662cffbedabba6d033649
+   ```
+
+   (`practice/exercises/01-vague-bug/start`.) This is the **start commit**: the commit whose `practice/` tree is the exercise's starting state. `make exercise` reads it with `git archive` and builds a one-commit repository, so the planted change is not visible as a diff inside your folder. It is still in the lab's history, which is why you were asked not to open it.
+2. **The key was written unread.** The Builder returned a draft answer key (hidden tests, and a **reference fix** as a patch) in its report, not into `evals/`. The key is protected, so you approved writing it **unread**, and the orchestrator copied it verbatim into `evals/datasets/practice/01-vague-bug/` and `evals/datasets/practice/references/01-vague-bug.patch` (`5f5fced`). The patch sits outside the hidden-test folder, so `grade` never copies the fix into a graded run. `diff -r` between the written key and the graded draft: identical.
+3. **A net diff for review.** The session's report to the Reporter, and your merge review, use the net diff, which leaves out `evals/` and nets out the start commit. You review the end state, not the commit that plants the problem.
+
+> [!note]
+> **Not spoiling a human is a design constraint on the reporting, not only on the files.** Every agent report had to be split into a part safe to publish and a part for the orchestrator alone. A bug that no one may describe is also a bug nobody can discuss in a code review, so the review leaned on what the commands showed (below), not on reading the planted change.
+
+**What the Evaluator observed** (`reproduced-here`, re-run by it in scratch folders, `LAB_PRACTICE_DIR` set outside the repo):
+
+- `make exercise NAME=01-vague-bug` exits 0. The folder has `EXERCISE.md` and a `.claude/settings.json` that parses with six deny rules (three for `//<lab path>/**`, three for `~/.claude/projects/<lab key>/**`, as the approved template specifies). It has no `exercises/` folder, no `AGENTS.md` or `CLAUDE*.md`, exactly one commit, a clean status, and `grep -r` for the start hash finds nothing.
+- The practice app's own 67 tests pass on the start state. They do not catch the problem; that is what makes it an exercise.
+- `make grade NAME=01-vague-bug` on the start state prints `grade: not passed, 3 of 6 hidden tests passed`. The grader exits 1 and `make` reports 2 (`make` reports 2 whenever a recipe fails). After `git apply` of the reference patch it prints `grade: passed, 6 of 6`, and the diff shown is exactly the fix.
+- A sorted listing of every file in the folder (path, type, mode, size, mtime, owner, plus a sha256 of each file, `.git` included, 148 lines) was identical before and after each of three grades.
+- The Evaluator wrote its own fix, in a different file and a different way, and it also passed 6 of 6. So the hidden tests check behaviour, not one implementation.
+- `pytest --collect-only` lists nothing under `evals/`, and `make check` passes (192 passed).
+
+**Why only 3 of 6 pass on the start state.** On purpose. Half of the hidden tests check the symptom; the other half guard against a careless fix that breaks other cases. Those pass before and after a good fix, and fail if your fix goes too far. "3 of 6" before and "6 of 6" after is the signal.
+
+> [!watch-out]
+> **Do not run `make grade` before you finish.** A failed grade prints the hidden tests' assertion output (expected against actual), which is a strong hint at the answer. The grader's output format is a protected file, so this is a proposal for you (below), not a change. Until you decide, grade only when you consider the exercise done.
+
+> [!note]
+> **A wording error in the plan, not in the work.** The Planner's criterion said "six deny rules containing the lab path", but the template makes only three rules mention the lab path; the other three name the transcript folder. It also said the grader "exits 1", while `make` reports 2 for any failed recipe. Both are recorded as Planner wording proposals.
+
+What this does not show: whether a Claude Code session in the exercise folder is actually kept out of the lab (no one has run the canary check), and whether the brief is a good exercise (you haven't done it).
+
 ### How it was tested, and what the tests could not see
 
 A test that passes proves little unless it can fail. Builders and Evaluators therefore use **mutation testing** by hand: change the code on purpose in a small way (a "mutant") and check that a test now fails. A mutant no test catches is a **survivor**, and points at a weak test.
@@ -355,7 +409,17 @@ ls -ld ~/agent-lab-practice
 
 **Observed (`reproduced-here`, the Evaluator, 2026-12-21):** `make exercise NAME=nope` exit 2, "unknown exercise 'nope'. Exercises: none yet"; `make grade NAME=nope` exit 2, "a name looks like 01-vague-bug"; `make test ARGS='-k exercise'` 43 passed; `-k "exercise or grade"` 81 passed; `make check` 192 passed; the host folder was empty afterwards. Earlier (2026-12-20, the Evaluator): `-k grade` 42 passed.
 
-**Expected (not observed):** `ls -ld` shows the folder owned by you, not root. A real `make exercise NAME=01-...` can't be tried: no exercise exists, and it would refuse anyway until the settings template is approved.
+**Expected (not observed):** `ls -ld` shows the folder owned by you, not root.
+
+**Make a throwaway exercise folder** (no API calls, no cost). Use a scratch folder, so the folder you will really work in stays untouched:
+
+```bash
+LAB_PRACTICE_DIR=/tmp/scratch-practice make exercise NAME=01-vague-bug; echo "exit $?"
+ls -A /tmp/scratch-practice/01-vague-bug
+git -C /tmp/scratch-practice/01-vague-bug log --oneline
+```
+
+**Expected:** exit 0; the listing shows `EXERCISE.md` and `.claude` (plus the app's files, no `exercises`, `AGENTS.md` or `CLAUDE*.md`); one commit, "Starting state". **Observed (`reproduced-here`, the Evaluator, in its own scratch folders):** the same, with a clean `git status`. Do not run `make grade` in it: see the watch-out above. Do not read `c148c3b` either.
 
 **Break it on purpose, the injection.** Run it in a scratch copy of the repo, not the real one:
 
@@ -400,7 +464,8 @@ python -m splitter --db trip.db settle trip
 1. Why must the host create `~/agent-lab-practice` before Docker mounts it, and why do the deny rules take the lab's host path, not `/app`?
 2. Name two invariants of the expense splitter, and say why they make a planted bug easier to set and to grade than a bug in a to-do list.
 3. Why is an exercise folder outside the lab with its own one-commit git history a stronger guard than a deny rule on the answer-key folder? Name two leaks the deny rule can't close.
-4. Hidden tests all "pass" because a `conftest.py` skips them. Why must the grader say "not passed", and what must you still read after a grader says "passed"?
+4. Why did the session write the answer key unread, and what did that cost the reviewers?
+5. Hidden tests all "pass" because a `conftest.py` skips them. Why must the grader say "not passed", and what must you still read after a grader says "passed"?
 
 ## Evidence
 
@@ -411,4 +476,5 @@ python -m splitter --db trip.db settle trip
 - The earlier in-lab restore (`0cc4bfc`, 9 exercise tests, 6 of 7 mutants killed) is replaced by the code above. That evidence no longer describes the code.
 - Wiring, commit `b7414c8` (accepted): the Evaluator re-ran the commands listed in "Wiring it to `make`", 5 of 5 `Makefile` mutants killed, `make check` 192 passed (`reproduced-here`). Open: no automated test of the guards; `_check_destination` compares container paths. A stray `exercise-injected` file from the Builder's first test is still in the lab root until you delete it.
 - Settings template draft, commits `7cd13e9` and `077b50b` (accepted after one revision, `reproduced-here`): the Evaluator filled the draft on a scratch copy in the container and got valid JSON, six rules, `Read(//home/<you>/projects/agent-lab/**)`, the transcript key, no placeholder left and no `///`; `evals/` untouched. Open: the proposal's older text still says `//{{LAB_DIR}}/**`.
-- Not observed: a folder made by `make exercise`, or a run of `make grade`, on a real exercise (none exists); the settings template as a file (not written, protected); a Claude Code session in an exercise folder trying to reach the lab. The claim that the deny rules keep it out is a plan, not a result. The `//` path syntax is from memory of the Claude Code docs (`vendor-claim`).
+- Exercise 01 (2026-12-21, branch `session/2026-12-21-first-exercise`): start commit `c148c3b`, restore `5f1e656`, brief and `start` file `6487d53` (Task 1, accepted); key written `5f5fced`; first end-to-end `make grade` and `practice/exercises/README.md` `029ce3a` (Task 2, accepted). Numbers are in "The first exercise, made without spoiling you" (`reproduced-here`, the Evaluator's re-runs; the Reporter did not re-run them and did not read the key).
+- Not observed: a Claude Code session in an exercise folder trying to reach the lab. The claim that the deny rules keep it out is a plan, not a result. Not observed either: whether the brief makes a good exercise, since nobody has done it yet. The `//` path syntax is from memory of the Claude Code docs (`vendor-claim`).

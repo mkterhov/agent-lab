@@ -225,6 +225,18 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** `README.md` spoils nothing, needs no protected write, and exists today. The canary file was proposed (2026-12-20) when the deny rule was meant to cover only `evals/datasets/practice/`; under the decision on exercises outside the lab the rule covers the whole checkout (`tests/test_exercise.py`'s fixture template denies `Read(/{{LAB_DIR}}/**)`). Without an exercise the canary check can't start, because `list_exercises` only lists folders with a `start` file.
 - **Status:** open
 
+### 2026-12-21: A failed `make grade` should not print the hidden tests' assertions by default
+- **Proposed by:** reporter, from the Task 2 verdict on `session/2026-12-21-first-exercise`
+- **What:** `src/agent_lab/grade.py` (protected) prints the failing hidden tests with their assertion output (expected against actual). Either (a) print only the names of the failing tests by default, with the full output behind a flag, or (b) keep the output and make the exercise brief tell the human to grade only when done. The human decides.
+- **Why and evidence:** the Evaluator's grade of exercise 01 on the start state printed "not passed, 3 of 6 hidden tests passed" with FAILED lines; the output gives a strong hint to anyone who grades before finishing (`reproduced-here`). For Piece II, a dev agent being graded would see the same hint.
+- **Status:** open
+
+### 2026-12-21: Planner wording for criteria on exit codes and deny rules
+- **Proposed by:** reporter, from the Evaluators' notes on `session/2026-12-21-first-exercise`
+- **What:** The Planner's criteria should say "exits non-zero from `make` (the grader exits 1; `make` reports 2 for any failed recipe)" and "3 deny rules for the lab path and 3 for the transcript folder", not "exits 1" and "six rules containing the lab path".
+- **Why and evidence:** both phrasings were wrong against the approved template and `make` behaviour; the Evaluators judged the work, not the wording (`reproduced-here`). `.claude/agents/planner.md` is protected, so this is a proposal; it may be enough for the Planner to read it here.
+- **Status:** open
+
 ### 2026-12-21: Test the Makefile guards, and make `_check_destination` compare host paths
 - **Proposed by:** reporter, from the Evaluator's findings on `session/2026-12-21-practice-project-wiring`
 - **What:** (1) An automated test that runs `make` with crafted `NAME` and `ARGS` values (in a scratch copy, with Docker faked or the recipe printed with `make -n`) and fails if a marker file appears, if the origin filter is dropped, or if `mkdir` is missing. (2) `_check_destination` in `src/agent_lab/exercise.py` compares container paths, so a `LAB_PRACTICE_DIR` inside the checkout passes; make it compare the host paths.
