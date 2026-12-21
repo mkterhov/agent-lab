@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/{{LAB_DIR}}/**)",
+      "Edit(/{{LAB_DIR}}/**)",
+      "Write(/{{LAB_DIR}}/**)",
+      "Read(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)",
+      "Edit(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)",
+      "Write(~/.claude/projects/{{LAB_PROJECT_KEY}}/**)"
+    ]
+  }
+}
