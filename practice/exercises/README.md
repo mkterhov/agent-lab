@@ -1,7 +1,12 @@
 # Exercises
 
 Each exercise is a task on the expense splitter that you do with Claude Code.
-None exists yet.
+
+| Exercise | Skill practised |
+|---|---|
+| `01-vague-bug` | giving Claude Code the right context |
+
+The brief is in the exercise's `README.md`; read it, not the answer key.
 
 ## Layout
 
@@ -60,8 +65,8 @@ lab checkout, and a lab path that would change what the deny rules match (`..`,
 command reads only git objects and the brief from the lab, and nothing under
 `evals/` except the template.
 
-**Until the human approves the settings template, the command fails** and
-names the missing file, so no exercise starts without its guardrails.
+If the settings template is missing, the command fails and names it, so no
+exercise starts without its guardrails.
 
 **Your work in an exercise folder is kept.** If the folder already exists, the
 command fails and leaves it alone. Starting over (the `--replace` flag of
