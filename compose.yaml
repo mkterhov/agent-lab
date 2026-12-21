@@ -16,3 +16,6 @@ services:
       - .:/app
       # Profile from `ant auth login` on the host, so the SDK needs no API key.
       - ${HOME}/.config/anthropic:/home/app/.config/anthropic
+      # The host folder for exercise folders (`make exercise`, `make grade`).
+      # The Makefile creates it first, so it is owned by you, not root.
+      - ${LAB_PRACTICE_DIR:-${HOME}/agent-lab-practice}:/exercises
