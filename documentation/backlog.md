@@ -284,6 +284,30 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** The human: "hooks plugins packages is confused to me terms. i am software engineer but not an ai agent engineer", "current output formats are too generic", and "i like the analogies you gave add that for the lab's explanation process and how we add to glossary". The Reporter needs its own rule because named subagents don't receive the output style (`vendor-claim`, [output styles](https://code.claude.com/docs/en/output-styles), read 2026-12-22).
 - **Status:** approved by the human in session (2026-12-22); applied on `claude/gallant-bell-3rbozf`, merge pending. The style is not switched on by default, and its effect on replies has not been tested.
 
+### 2026-12-22: Involvement modes and pluggable engineering processes in the Claude Code kit
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **What:** Two additions to the approved kit proposal ("A portable Claude Code kit"), both set per project.
+  1. **Involvement mode:** how much the human takes part in architecture decisions.
+
+     | Mode | Hard-to-reverse decisions | Other design decisions |
+     |---|---|---|
+     | `hands-on` | agent gives options and trade-offs, the human chooses | same |
+     | `balanced` (default) | agent recommends, the human approves before code | agent decides and records it |
+     | `hands-off` | agent decides and records it, the human reviews at the end | agent decides, records only what matters later |
+
+     Hard to reverse means: data model, public API, a new dependency or service, security boundaries. The human can change the mode for one task. In every mode the human still approves merges, protected-file changes, spending, and deleting data.
+  2. **Processes as plug-ins:** the kit's loop has fixed steps (understand, design, plan, build, verify, release), and a project chooses which process, a skill, runs at each. Each process states when it runs, what it needs, what document or check it produces, and what must be true before the next step starts. The first is architecture decisions: options, choice and consequences in a dated decision record.
+
+  **Enforcement:** the mode is mostly instructions, because deciding whether a change is architectural is a judgment. A hook can enforce the checkable part, for example blocking a new dependency or database migration that has no accepted decision record.
+
+  **Timing and scope:** Stage 2, with the kit. Start with the three modes and the one process; add another process only when a project needs it. Look at existing skills first (change 6 of the kit proposal), including the lab's `/approach`.
+
+  **Roadmap wording, added to Stage 2's acceptance criteria:**
+
+  > The kit reads an involvement mode (`hands-on`, `balanced`, `hands-off`) and its engineering processes from the project's configuration. One process, architecture decisions, works in all three modes. The same exercise is done in two modes, and the section says what changed in the result, the human's time and the cost.
+- **Why and evidence:** The human: "i want modes too depending on the project for me to be involved or not too involved in decisions of architecture and have in future architecture development software engineering processes that I can plugin so it can work with development". It also fits the 2026-12-19 note's "I can be a guide and architect of their processes". Risk: too many settings before there is a second project to need them, hence one process first.
+- **Status:** open
+
 ### 2026-12-22: Callouts: split joined callouts, and skip quoted fences
 - **Proposed by:** reporter, from the Evaluator's follow-ups on Task 2 (2026-12-22)
 - **What:** Two small changes to `src/agent_lab/site.py`, with a test each. (a) Two callouts separated only by a blank line merge into one blockquote and the second marker shows as text; make each marker line start its own box. (b) In `_CalloutMarkerLines`, skip lines between a quoted fence opener and its closer, so a fence inside a blockquote callout is not made worse by the new step. Optional: a test that an unknown kind alone on a line renders like plain Markdown, and a decision on a known marker alone mid-quote (it now splits that paragraph).
