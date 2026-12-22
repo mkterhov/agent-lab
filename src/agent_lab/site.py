@@ -25,6 +25,7 @@ import markdown
 import yaml
 from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
 from markdown.extensions import Extension
+from markdown.preprocessors import Preprocessor
 from markdown.treeprocessors import Treeprocessor
 
 KINDS = frozenset({"briefing", "build-log", "note", "decision", "experiment", "milestone"})
@@ -48,11 +49,15 @@ CALLOUT_LABELS = {
     "your-note": "Your note",
 }
 _CALLOUT_MARKER = re.compile(r"\A\[!([a-z-]+)\][ \t]*\n?")
+# A source line that holds only a callout marker, inside a top-level blockquote.
+_CALLOUT_MARKER_LINE = re.compile(r"^>[ \t]?\[!([a-z-]+)\][ \t]*$")
 # In book/outline.md: `## ` is a piece (or front matter, appendices), `### ` a chapter,
 # `- ` an entry. An entry is a section's question, with " · planned" until it is written.
 _OUTLINE_HEADING = re.compile(r"^(##|###) (.+)$")
 _OUTLINE_ENTRY = re.compile(r"^- (.+)$")
 _PLANNED = re.compile(r"\s*·\s*planned\s*$")
+# The appendix entry for the glossary names its file instead of asking a question.
+GLOSSARY_ENTRY_FILE = "`book/glossary.md`"
 
 
 class SiteError(ValueError):
@@ -115,6 +120,14 @@ class OutlineEntry:
 
     question: str
     section: Section | None
+
+    @property
+    def names_glossary(self) -> bool:
+        """True for the appendix entry that stands for the glossary, which is not a section.
+
+        The book index links it to the glossary page when there is one.
+        """
+        return GLOSSARY_ENTRY_FILE in self.question
 
 
 @dataclass(frozen=True)
@@ -193,10 +206,39 @@ class _Callouts(Treeprocessor):
             quote.insert(0, label)
 
 
+class _CalloutMarkerLines(Preprocessor):
+    """Give a lone `> [!kind]` line a paragraph of its own.
+
+    Markdown would otherwise join the marker line to the quoted line under it: trailing
+    spaces after the marker turn into a line break, and a list straight after it is read
+    as more text of the same paragraph. So the marker line loses its trailing spaces, and
+    a blank `>` line goes after it, which is what an author would write by hand. Only the
+    five known kinds are touched, so unknown kinds stay plain blockquotes as written.
+
+    It runs after `fenced_code` has stashed top-level fences, so a marker shown inside a
+    code block is never seen here and stays literal.
+    """
+
+    def run(self, lines: list[str]) -> list[str]:
+        out: list[str] = []
+        for index, line in enumerate(lines):
+            match = _CALLOUT_MARKER_LINE.match(line)
+            if match is None or match.group(1) not in CALLOUT_LABELS:
+                out.append(line)
+                continue
+            out.append(line.rstrip())
+            following = lines[index + 1] if index + 1 < len(lines) else ""
+            if following.startswith(">") and following[1:].strip():
+                out.append(">")
+        return out
+
+
 class _SafeMarkdown(Extension):
     def extendMarkdown(self, md: markdown.Markdown) -> None:
         md.preprocessors.deregister("html_block")
         md.inlinePatterns.deregister("html")
+        # Below "fenced_code_block" (25), so fenced code is already out of the way.
+        md.preprocessors.register(_CalloutMarkerLines(md), "callout_marker_lines", 20)
         # Below "inline" (20), so callouts see the parsed and escaped text.
         md.treeprocessors.register(_Callouts(md), "callouts", 5)
         md.treeprocessors.register(_StripUnsafeLinks(md), "strip_unsafe_links", 0)

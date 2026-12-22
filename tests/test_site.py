@@ -619,6 +619,74 @@ def test_glossary_of_the_real_repo_renders(tmp_path: Path) -> None:
     assert 'href="/book/glossary.html"' in index
 
 
+# The real outline's appendix names the glossary by its file, not by a question.
+GLOSSARY_OUTLINE = OUTLINE + "\n## Appendices\n\n- Glossary (`book/glossary.md`)\n"
+
+
+@pytest.fixture
+def glossary_outlined(outlined: Path) -> Path:
+    """The book-index outline with a glossary appendix entry, and a glossary file."""
+    (outlined / "book" / "outline.md").write_text(GLOSSARY_OUTLINE)
+    (outlined / "book" / "glossary.md").write_text(GLOSSARY)
+    return outlined
+
+
+def _outline_entries(main: str) -> list[str]:
+    """The inner HTML of each outline entry on the book index's main content."""
+    return [entry.strip() for entry in re.findall(r"<li[^>]*>(.*?)</li>", main, re.DOTALL)]
+
+
+def test_book_index_glossary_entry_links_to_the_glossary_page(glossary_outlined: Path) -> None:
+    entries = _outline_entries(_book_index(glossary_outlined))
+    glossary = [entry for entry in entries if "Glossary" in entry]
+    assert len(glossary) == 1
+    assert '<a href="/book/glossary.html">' in glossary[0]
+    assert "not written yet" not in glossary[0]
+
+
+def test_book_index_glossary_entry_without_a_glossary_is_not_written_yet(
+    glossary_outlined: Path,
+) -> None:
+    (glossary_outlined / "book" / "glossary.md").unlink()
+    entries = _outline_entries(_book_index(glossary_outlined))
+    glossary = [entry for entry in entries if "Glossary" in entry]
+    assert len(glossary) == 1
+    assert "not written yet" in glossary[0]
+    assert "href" not in glossary[0]
+
+
+def test_book_index_glossary_entry_leaves_the_other_entries_unchanged(
+    glossary_outlined: Path,
+) -> None:
+    entries = _outline_entries(_book_index(glossary_outlined))
+    assert len(entries) == 5
+    others = [entry for entry in entries if "Glossary" not in entry]
+    written = [entry for entry in others if "href" in entry]
+    assert written == ['<a href="/book/loop.html">What is The loop?</a>']
+    unwritten = [entry for entry in others if "href" not in entry]
+    assert len(unwritten) == 3
+    assert all("not written yet" in entry for entry in unwritten)
+
+
+def test_book_index_glossary_entry_is_not_a_section(glossary_outlined: Path) -> None:
+    out = glossary_outlined / "site"
+    build(glossary_outlined, out, TODAY, env={})  # the outline consistency check passes
+    loop = (out / "book" / "loop.html").read_text()
+    assert _nav_link(loop, "previous") is None
+    assert _nav_link(loop, "next") is None, "the glossary is not in reading order"
+    assert 'class="section-nav"' not in (out / "book" / "glossary.html").read_text()
+
+
+def test_book_index_glossary_entry_of_the_real_repo_links(tmp_path: Path) -> None:
+    build(ROOT, tmp_path / "site", TODAY, env={})
+    page = (tmp_path / "site" / "book" / "index.html").read_text()
+    entries = _outline_entries(_between(page, "<main>", "</main>"))
+    glossary = [entry for entry in entries if "Glossary" in entry]
+    assert len(glossary) == 1
+    assert '<a href="/book/glossary.html">' in glossary[0]
+    assert "not written yet" not in glossary[0]
+
+
 # --- Home page and log page ------------------------------------------------------------
 
 
@@ -745,6 +813,28 @@ def test_callout_marker_with_text_on_the_same_line() -> None:
     html = render_markdown("> [!watch-out] Mind the gap.\n")
     assert 'class="callout callout-watch-out"' in html
     assert "<p>Mind the gap.</p>" in html
+
+
+def test_callout_list_straight_after_the_marker_renders_as_a_list() -> None:
+    html = render_markdown("> [!note]\n> - a\n> - b\n")
+    assert 'class="callout callout-note"' in html
+    assert html.count("<ul>") == 1
+    assert html.count("<li>") == 2
+    assert html == render_markdown("> [!note]\n>\n> - a\n> - b\n")
+
+
+def test_callout_trailing_spaces_after_the_marker_leave_no_line_break() -> None:
+    html = render_markdown("> [!note]   \n> text\n")
+    assert 'class="callout callout-note"' in html
+    assert "<br" not in html
+    assert html == render_markdown("> [!note]\n> text\n")
+
+
+def test_callout_marker_inside_a_fenced_code_block_stays_literal() -> None:
+    text = "```markdown\n> [!note]\n> - first item\n[!note]   \n> [!watch-out]\n```\n"
+    html = render_markdown(text)
+    assert "callout" not in html
+    assert "&gt; [!note]\n&gt; - first item\n[!note]   \n&gt; [!watch-out]\n" in html
 
 
 def test_callout_ordinary_blockquote_is_unchanged() -> None:

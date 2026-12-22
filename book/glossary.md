@@ -11,6 +11,8 @@ Terms the book uses, with where they first appear.
 - **Evidence label**: `vendor-claim`, `practitioner-report`, `consensus` or `reproduced-here`, attached to every claim of success.
 - **`as_of`**: the date a section was last checked against reality.
 - **Treeprocessor**: a step in the Python Markdown library that runs on the parsed page tree, after the text is converted and escaped; the callouts are built with one.
+- **Preprocessor**: a step in the Python Markdown library that runs on the raw text lines before anything is parsed. The builder uses one to tidy a lone `> [!kind]` line so a list after it, or trailing spaces on it, render correctly. It runs after the step that sets fenced code aside, so markers shown in code stay literal. See [How do I read this book?](how-to-read-this-book.html).
+- **Appendix entry**: an outline entry that is not a section (the glossary is one). It has no `question`, so the book index finds it by the file it names instead.
 - **Orchestrator**: the main Claude Code session, the one you talk to. It runs each role as a subagent in turn and passes only distilled results between them. See [How a session works](how-a-session-works.html).
 - **Subagent**: a separate Claude Code instance with its own instructions and tool list, defined in one file under `.claude/agents/`.
 - **Scout**: the role that reads the web at an update pass and writes the briefing. The only role with web tools.
