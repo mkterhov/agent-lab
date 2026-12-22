@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status:** approved by the human (2026-12-19).
+**Status:** approved by the human (2026-12-19); Claude Code kit criteria added to Stages 2 to 5 with the human's approval (2026-12-22).
 
 The goal (`AGENTS.md`): use Claude Code expertly, and build your own dev agents. Building AI features into products comes later.
 
@@ -39,6 +39,7 @@ Acceptance:
 - Sections for Piece I chapters 4–6, each from an exercise.
 - The practice project gains a working project setup made by the human: a CLAUDE.md, at least one skill, one hook and one subagent, each explained in the book.
 - One exercise is done with two parallel sessions, and the section says when that helped and when it didn't.
+- Kit 0.1 exists as a plugin in `packages/claude-kit/`, holding only what both the lab and the practice project use. It has a README, a changelog, and a test that fails on lab-specific paths or names. It is installed in the practice project and used for one exercise.
 
 ## Stage 3: Your first dev agent, measured
 
@@ -47,6 +48,7 @@ Acceptance:
 - Every API call logs input, output and cache tokens and an estimated cost; prices are passed in as configuration with an as-of date.
 - An eval set built from the planted bugs (protected under `evals/datasets/`), a code-based grader where possible, and the human's labels on at least 20 reviews. `make eval` prints score, cost and latency.
 - The single-call version's score is recorded before the tool loop is added, and the loop must beat it to stay.
+- A protected benchmark runs the planted exercises with and without the kit, several runs each, and reports correctness, tokens and cost.
 
 ## Stage 4: Making it safe and portable
 
@@ -54,6 +56,7 @@ Acceptance:
 - The reviewer runs with least privilege: an allowlist of tools, no writes, and loop, token and time bounds that are tested.
 - An experiment plants prompt injection in code comments and in a diff, and the reviewer never follows it. Failures become eval cases.
 - The reviewer runs in a project outside the lab, installed as a package and used from there (a CLI, a Claude Code hook or an MCP server), and the install steps are in the harness README.
+- The kit is installed, pinned to a version, in a project outside the lab and used for at least one real session there. The install steps are in its README.
 
 ## Stage 5: When more agents help
 
@@ -61,3 +64,4 @@ Acceptance:
 - A second dev agent, chosen by the human (test-fixer or triager), built on the same harness with its own eval.
 - An experiment compares a single agent with an orchestrator plus workers on one task, on quality, cost and latency. The multi-agent design stays only if it wins.
 - `lab-harness` 1.0: a stable API, used by at least one project outside this lab.
+- An update agent, started by the human, proposes a change to the kit. The candidate is benchmarked against the previous version, and the human decides whether to release it.
