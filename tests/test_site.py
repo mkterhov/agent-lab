@@ -815,6 +815,28 @@ def test_callout_marker_with_text_on_the_same_line() -> None:
     assert "<p>Mind the gap.</p>" in html
 
 
+def test_callout_list_straight_after_the_marker_renders_as_a_list() -> None:
+    html = render_markdown("> [!note]\n> - a\n> - b\n")
+    assert 'class="callout callout-note"' in html
+    assert html.count("<ul>") == 1
+    assert html.count("<li>") == 2
+    assert html == render_markdown("> [!note]\n>\n> - a\n> - b\n")
+
+
+def test_callout_trailing_spaces_after_the_marker_leave_no_line_break() -> None:
+    html = render_markdown("> [!note]   \n> text\n")
+    assert 'class="callout callout-note"' in html
+    assert "<br" not in html
+    assert html == render_markdown("> [!note]\n> text\n")
+
+
+def test_callout_marker_inside_a_fenced_code_block_stays_literal() -> None:
+    text = "```markdown\n> [!note]\n> - first item\n[!note]   \n> [!watch-out]\n```\n"
+    html = render_markdown(text)
+    assert "callout" not in html
+    assert "&gt; [!note]\n&gt; - first item\n[!note]   \n&gt; [!watch-out]\n" in html
+
+
 def test_callout_ordinary_blockquote_is_unchanged() -> None:
     text = "> Just a quote.\n> Over two lines.\n"
     plain = markdown.markdown(text, output_format="html")
