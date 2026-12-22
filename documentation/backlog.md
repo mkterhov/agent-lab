@@ -306,6 +306,16 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 
   > The kit reads an involvement mode (`hands-on`, `balanced`, `hands-off`) and its engineering processes from the project's configuration. One process, architecture decisions, works in all three modes. The same exercise is done in two modes, and the section says what changed in the result, the human's time and the cost.
 - **Why and evidence:** The human: "i want modes too depending on the project for me to be involved or not too involved in decisions of architecture and have in future architecture development software engineering processes that I can plugin so it can work with development". It also fits the 2026-12-19 note's "I can be a guide and architect of their processes". Risk: too many settings before there is a second project to need them, hence one process first.
+- **Update (2026-12-22): automation grows from accumulated guidelines.** The human: "sort of depending on project the orchestrator will give me more info and more decisions or less be more automated with guidelines that accumulated". Where this differs from the text above, it wins.
+  - **The mode sets the starting point** for two things: how many decisions reach the human, and how much explanation comes with them.
+  - **Guidelines reduce the questions over time.** When the human decides something, the orchestrator records it with the reason. When a similar decision has gone the same way more than once, it proposes a guideline: the rule, when it applies, when to ask anyway, and the decisions behind it. The human approves, edits or rejects it. No guideline approves itself.
+  - **Using them:** before asking, the orchestrator looks for an approved guideline. If one clearly applies, it follows it and names it in the end-of-task report. If none applies, two conflict, or the case is an exception, the mode decides whether to ask.
+  - **Scope:** a guideline belongs to one project. The human can promote it to a personal set used in all projects; a project's guideline wins over a personal one.
+  - **Correcting them:** when the human overrules a decision made from a guideline, the orchestrator proposes changing or retiring it.
+  - **Limit:** guidelines never cover merges, protected files, spending or deleting data.
+  - **Roadmap wording, replacing the version above:**
+
+    > The kit reads an involvement mode and its engineering processes from the project's configuration, and follows the project's approved guidelines. One process, architecture decisions, works in all three modes. In an exercise, a decision the human made earlier becomes an approved guideline, and a later similar task follows it without asking and names it in the report.
 - **Status:** open
 
 ### 2026-12-22: Callouts: split joined callouts, and skip quoted fences
