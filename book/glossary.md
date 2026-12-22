@@ -1,6 +1,6 @@
 # Glossary
 
-Terms the book uses, with where they first appear.
+Terms the book uses, with where they first appear. Agent terms also get the closest software engineering analogy (*Like*) and, where it could mislead, how it breaks (*but*).
 
 - **Piece**: one of the three big parts of the book (using Claude Code, building dev agents, agents in products). See [How do I read this book?](how-to-read-this-book.html).
 - **Chapter**: a group of sections inside a piece.
@@ -14,7 +14,14 @@ Terms the book uses, with where they first appear.
 - **Preprocessor**: a step in the Python Markdown library that runs on the raw text lines before anything is parsed. The builder uses one to tidy a lone `> [!kind]` line so a list after it, or trailing spaces on it, render correctly. It runs after the step that sets fenced code aside, so markers shown in code stay literal. See [How do I read this book?](how-to-read-this-book.html).
 - **Appendix entry**: an outline entry that is not a section (the glossary is one). It has no `question`, so the book index finds it by the file it names instead.
 - **Orchestrator**: the main Claude Code session, the one you talk to. It runs each role as a subagent in turn and passes only distilled results between them. See [How a session works](how-a-session-works.html).
-- **Subagent**: a separate Claude Code instance with its own instructions and tool list, defined in one file under `.claude/agents/`.
+- **Agent loop**: the cycle Claude Code runs: send the conversation and the tool list to the model, run the tools it asks for, send back the results, repeat until it stops asking. *Like* an event loop; *but* the model decides what happens next, so two runs can differ.
+- **Subagent**: a separate agent loop with its own conversation, instructions and tool list, defined in one file under `.claude/agents/`. *Like* a worker process with limited permissions; *but* it starts without your conversation, so it has to be told or look up what it needs.
+- **Skill**: instructions in a `SKILL.md` file that Claude Code loads when they are needed, often by typing `/name`. *Like* a runbook; *but* the model reads and interprets it, so nothing guarantees every step.
+- **Hook**: a program Claude Code runs at a fixed point, such as before a tool call; it can refuse the action. *Like* a git pre-commit hook. It is code, not a request to the model.
+- **Plugin**: a folder that bundles skills, subagents, hooks and output styles so other projects can install them. *Like* an editor extension.
+- **Output style**: a file of instructions for how Claude Code writes to you. *Like* a formatter's config; *but* the model follows it by judgment, and named subagents such as the Reporter don't receive it.
+- **Harness**: here `lab-harness`, the Python package for building your own agents. *Like* a small framework: it handles the calls, your code decides what to do with them.
+- **Claude Code kit**: the planned plugin holding the lab's reusable skills, subagents and hooks. *Like* shared dotfiles with versions. Not built yet; it starts in Stage 2.
 - **Scout**: the role that reads the web at an update pass and writes the briefing. The only role with web tools.
 - **Planner**: the role that picks a session's section and at most three tasks, with acceptance criteria.
 - **Builder**: the role that implements one task: code, tests, exercises.
@@ -28,7 +35,7 @@ Terms the book uses, with where they first appear.
 - **Shell injection**: a value that ends the intended command and starts another because it was pasted into shell text. The fix is to pass it as an environment variable used inside double quotes.
 - **Protected file**: a file agents may not change without the human's approval (for example `AGENTS.md` and `.claude/agents/**`). The full list is in [How a session works](how-a-session-works.html).
 - **Proposal**: an agent's written request to change a protected file, with what, why and evidence, in `documentation/backlog.md`. The human decides.
-- **Prompt injection**: text inside content a model reads (a web page, a code comment) that tries to give the model orders. The reason the web reader and the code editor are separate roles.
+- **Prompt injection**: text inside content a model reads (a web page, a code comment) that tries to give the model orders. *Like* SQL injection; *but* there is no equivalent of a parameterized query that fully prevents it. The reason the web reader and the code editor are separate roles.
 - **Practice project**: `practice/`, a small realistic app (an expense splitter) that exercises are planted in. Not one of the human's real projects. See [The practice project](the-practice-project.html).
 - **Exercise**: a task on the practice project, in `practice/exercises/<nn-slug>/`, with a brief and a `start` file.
 - **Brief**: an exercise's `README.md`: what to do and what done looks like. Readable by the session doing the exercise.
@@ -44,7 +51,7 @@ Terms the book uses, with where they first appear.
 - **Audit hook**: a Python hook (`sys.addaudithook`) that sees events such as file opens; used in a test to prove the code never touches `evals/`.
 - **Exercise folder**: the folder made for one exercise outside the lab checkout, with its own git repo, its brief as `EXERCISE.md` and a `.claude/settings.json` of deny rules. You start Claude Code there.
 - **Deny rule**: a `permissions.deny` entry in a Claude Code settings file; the tool refuses the matching action. It applies to the whole session, subagents included.
-- **`PreToolUse` hook**: a program Claude Code runs before each tool call. Its input names the call and, for subagents, the `agent_type`, so a hook can allow something for one agent only.
+- **`PreToolUse` hook**: a program Claude Code runs before each tool call. Its input names the call and, for subagents, the `agent_type`, so a hook can allow something for one agent only. *Like* request middleware that can reject a call.
 - **Grader**: a script that turns "did this work?" into output someone can judge; here `agent_lab.grade`.
 - **Hidden test**: a test in an answer key that the session doing the exercise never saw; the grader runs it against a copy of the finished folder.
 - **Leak** (of an answer): a route to the answer that a deny rule doesn't close: git history, instruction files in parent folders, published text.

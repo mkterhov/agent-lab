@@ -86,7 +86,7 @@ An agent that wants one of these changed writes a **proposal** in `documentation
 - Every section follows the same pattern:
   1. **The question** it answers, for example "Why have evals?"
   2. **Where it fits** in the outline, and what it builds on.
-  3. **The explanation**, from first principles, built from real code and real sessions. Keep technical terms, and pair each with a plain explanation the first time it appears. New terms go into `book/glossary.md`.
+  3. **The explanation**, from first principles, built from real code and real sessions. Keep technical terms, and pair each with a plain explanation the first time it appears. For an agent term, add the closest software engineering analogy, and say where it breaks if it could mislead; leave it out when none fits. New terms go into `book/glossary.md`, with the analogy when there is one.
   4. **Callouts** where they help, as blockquotes: `> [!note]`, `> [!watch-out]`, `> [!inside-claude-code]` (how the real tool handles the same problem), `> [!question]` (a question point the text answers), and `> [!your-note]` (the human's own words, added only through `/note`).
   5. **Homework**: commands or steps to run, what to watch for (labelled expected), then one way to break it on purpose. No paid API calls without saying the cost.
   6. **Check yourself**: two or three questions.
