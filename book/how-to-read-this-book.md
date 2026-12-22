@@ -4,8 +4,8 @@ piece: 0
 chapter: 0
 order: 1
 question: "How do I read this book?"
-as_of: 2026-12-19
-revised: [2026-12-19, 2026-12-20, 2026-12-21]
+as_of: 2026-12-22
+revised: [2026-12-19, 2026-12-20, 2026-12-21, 2026-12-22]
 authors: [reporter]
 ---
 
@@ -32,6 +32,17 @@ The book is a set of study notes, not a story. You are meant to come back to a s
 Before the pieces comes the **front matter**: this section, the one about how a session works and the one about the practice project. Front matter has piece 0 and chapter 0, so it sorts first.
 
 You can open the outline on the site at `book/` (the "Book" link in the top bar). Written sections are links; the rest are marked "not written yet". The book grows one section per session, so most of the outline is still empty and that is normal.
+
+*Revised 2026-12-22:* the index used to mark the outline's "Glossary" entry "not written yet" although `glossary.html` existed. The reason is how the index decides an entry is written: it matches the entry's text to a section's `question`, and the glossary is an appendix, not a section, so it has no question to match. The fix gives that one entry its own rule. An entry that names the file (the outline writes it as ``Glossary (`book/glossary.md`)``) links to `glossary.html` when `book/glossary.md` exists, and stays "not written yet" when it does not:
+
+```python
+    @property
+    def names_glossary(self) -> bool:
+        """True for the appendix entry that stands for the glossary, which is not a section."""
+        return GLOSSARY_ENTRY_FILE in self.question
+```
+
+The template gets one extra branch (`{% elif glossary and entry.names_glossary %}`) after the "has a section" branch. The alternative was to turn the glossary into a section with a question; that would have put an alphabetical word list into the reading order, with previous and next links, which is not how a glossary is used. The match is a plain substring test, so an outline entry that merely mentions that file name would also link; the index limits are in Evidence.
 
 > [!note]
 > Each outline entry is a question, not a topic. "Why have evals?" is a better way to find something than "Evals", because the section is built to answer exactly that. If the question you have is not in the outline, `/ask` adds it (below).
@@ -127,21 +138,54 @@ An unknown kind such as `[!danger]` is not an error; it renders as a plain block
             quote.insert(0, label)
 ```
 
-It is registered at priority 5, after inline parsing (20) and before the step that strips unsafe links (0). That ordering is the safety argument: the page text is already escaped when the callout sees it, and links inside a callout are still stripped afterwards. The alternative, matching the marker in the raw text before parsing, would have been simpler to write but would have let a marker inside bold text or a code span be treated as a callout, and would have put the new code ahead of the escaping.
+It is registered at priority 5, after inline parsing (20) and before the step that strips unsafe links (0). That ordering is the safety argument: the page text is already escaped when the callout sees it, and links inside a callout are still stripped afterwards. The alternative, matching the marker in the raw text before parsing, would have been simpler to write but would have let a marker inside bold text or a code span be treated as a callout, and would have put the new code ahead of the escaping. *Revised 2026-12-22:* the builder now does touch the raw lines, but only to tidy a line that is nothing but a known marker (see "Why a list after the marker broke"); it never decides what is a callout, so that decision, the class and the label still come after escaping.
 
 > [!watch-out]
-> Four authoring limits. The first two were found by the Evaluator during this session. A list right after the `[!kind]` line must have a blank `>` line between them, or the list is swallowed into the first paragraph. And trailing spaces after the marker leave a stray line break (`<br>`) at the top of the box. The other two were observed when the real page was built, and no unit test had caught them: callouts must be separated by ordinary text, because two callouts with only a blank line between them are joined into one blockquote and the second one's marker shows up as plain text inside the first box; and code fences do not work inside a callout, because the fence is printed as literal backticks and any `>` lines inside it are parsed as Markdown. To show code next to a callout, put the code block after the callout, at the top level.
+> *Revised 2026-12-22:* two authoring limits are still open. Callouts must be separated by ordinary text, because two callouts with only a blank line between them are joined into one blockquote and the second one's marker shows up as plain text inside the first box. And code fences do not work inside a callout: the fence is printed as literal backticks and any `>` lines inside it are parsed as Markdown. To show code next to a callout, put the code block after the callout, at the top level. The other two limits this note used to list (a list right after the marker line, and trailing spaces after the marker) are fixed; see the next part.
 
-Here is the list example from the first limit, shown as a top-level code block (the right way to show code beside a callout):
+#### Why a list after the marker broke, and the fix
+
+Two of the old limits were found by the Evaluator in the 2026-12-19 session: a list right after the `[!kind]` line was swallowed into the first paragraph unless an author put a blank `>` line between them, and trailing spaces after the marker left a stray line break (`<br>`) at the top of the box. They were recorded as follow-ups and sat in the backlog until this session closed them.
+
+The cause is in the loop above. It runs on the parsed tree, and by then Markdown has already decided what a paragraph is. Markdown joins consecutive quoted lines into one paragraph, so `[!note]` and `- a` arrive in the tree as a single paragraph whose text is `[!note]\n- a`, and the list never becomes a list. Trailing spaces at the end of a line are Markdown's way of writing a line break, so they become a `<br>`. The tree processor cannot undo either, because the information is gone.
+
+So the fix works earlier, on the raw lines, in a **preprocessor** (a step that sees the text before it is parsed). Its job is to make the marker line look the way an author would have written it by hand: no trailing spaces, and a blank `>` line after it when quoted content follows:
+
+```python
+    def run(self, lines: list[str]) -> list[str]:
+        out: list[str] = []
+        for index, line in enumerate(lines):
+            match = _CALLOUT_MARKER_LINE.match(line)
+            if match is None or match.group(1) not in CALLOUT_LABELS:
+                out.append(line)
+                continue
+            out.append(line.rstrip())
+            following = lines[index + 1] if index + 1 < len(lines) else ""
+            if following.startswith(">") and following[1:].strip():
+                out.append(">")
+        return out
+```
+
+It acts only on a line that is nothing but a known marker (`_CALLOUT_MARKER_LINE`, in `site.py`), so `[!danger]` stays a plain blockquote and a marker with text after it (`> [!note] text`) is left alone. The tree processor is unchanged: it still does the labelling and the safety steps, so the argument above still holds. The new step only adds a blank line and removes spaces; it never decides what is a callout.
+
+The part that is easy to get wrong is code fences. A marker shown inside a fenced block (like the examples on this page) must stay literal text. The preprocessor is registered at priority 20, below the `fenced_code` step at 25, which has already set top-level fences aside:
+
+```python
+        # Below "fenced_code_block" (25), so fenced code is already out of the way.
+        md.preprocessors.register(_CalloutMarkerLines(md), "callout_marker_lines", 20)
+```
+
+The order is the whole fix for fences, and a test pins it: the Evaluator moved the priority to 30 (before the fences are set aside) and the fence test failed (`reproduced-here`, see Evidence). The alternative, writing a fence tracker of our own in the preprocessor, would duplicate what the Markdown library already does and could drift from it.
+
+Here is the list case as a top-level code block. Both spellings now render the same box:
 
 ```markdown
 > [!note]
->
 > - first item
 > - second item
 ```
 
-This page follows its own advice: every callout above has a paragraph of text between it and the next one. The fix is in the content only. Making the builder split joined callouts and handle fences is a follow-up (see the session log).
+A blank `>` line between the marker and the list is still fine and now optional. This page still follows the open limits: every callout above has a paragraph of text between it and the next one. Making the builder split joined callouts and handle fences inside a callout is a follow-up (see the session log and the backlog).
 
 ### The homework, the check, and the evidence
 
@@ -186,6 +230,8 @@ Then open `http://localhost:8000/book/` (needs Docker).
 
 **Break it on purpose:** copy this section to `book/scratch.md`, delete the `question:` line from its front matter, and run `make site`. Expected: the build stops with an error that names `book/scratch.md` and the field `'question'`, and no half-built site is published. Then restore the line but change the question text by one word. *Revised 2026-12-20:* the build now fails too, naming the file and saying the question matches no entry in `book/outline.md` (expected, not run by the Reporter); when this page was written, the build succeeded and the index entry simply lost its link. Delete `book/scratch.md` afterwards.
 
+**Second thing to break (added 2026-12-22, expected, not run by the Reporter):** in `book/scratch.md`, write a callout whose marker line is followed at once by a list, with three trailing spaces after the marker, then run `make site`. Expected: one callout box with a real bulleted list and no blank line at its top. Then check why: in `src/agent_lab/site.py` change the priority of `callout_marker_lines` from 20 to 30 and add a fenced code block that shows `> [!note]` to the scratch file. Expected: the fence test `make test ARGS='-k callout'` fails, because the preprocessor now sees the marker before the fence is set aside. Undo the change and delete the scratch file afterwards.
+
 ## Check yourself
 
 1. What are the three pieces, and which one is mostly about work you do with Claude Code rather than work the agents do?
@@ -201,4 +247,9 @@ All of this was built in session 2026-12-19 (branch `day/2026-12-19-3`), and `ma
 - The book index is built from the outline, links written sections and marks the rest: commits a2471f3 and 9f8b9ac, tests `test_book_index_links_the_written_entry_to_its_page`, `test_book_index_rejects_a_section_named_index` (`reproduced-here`). Known limits: outline text is shown as plain text (backticks appear literally), non-entry lines such as "Not outlined yet." are dropped, and a section whose question matches no entry does not appear on the index.
 - The `/ask` and `/note` behaviour described above comes from `.claude/skills/ask/SKILL.md` and `.claude/skills/note/SKILL.md`. No `/ask` or `/note` has been run yet in this repo, so how it works in practice is expected, not observed.
 - Real-build inspection: after `make site` and `make check` (84 passed), the orchestrator inspected `site/book/how-to-read-this-book.html` (`reproduced-here`, this session). It found the Book nav link, the index linking this section with 27 other entries "not written yet", and the callout classes for note, watch-out and inside-claude-code. It also found two rendering problems in the first draft of this page: an `[!inside-claude-code]` callout followed by `[!question]` after only a blank line became one blockquote with the question marker as plain text, and a ```markdown fence inside a watch-out rendered as a literal paragraph while the `> > [!note]` example inside it became a real nested Note callout. Task 2's tests and Evaluator did not cover either case. This page's content was changed to avoid both; the builder was not changed.
+- *Revised 2026-12-22.* Session 2026-12-22 (branch `session/2026-12-22-glossary-link-and-callouts`), both tasks accepted by the Evaluator, who re-ran the checks itself:
+  - Glossary link: commit ad5eb66, five tests (`test_book_index_glossary_entry_*`). The selection passed (23 tests), `make site` produced a `site/book/index.html` whose line 100 links `/book/glossary.html`, and `make check` passed (197 tests). Mutants: removing the template branch failed 2 tests, and dropping the check that `glossary.md` exists failed 1 (`reproduced-here`). Known limits of the glossary entry: the link text shows the outline's backticks as written, the index now links the glossary twice (in its intro and in the outline), and the entry is found by a substring of its text.
+  - Callout marker lines: commit 9e774e2, three tests (list, trailing spaces, fence). Before the fix two failed for the intended reason (the list became `<p>- a\n- b</p>`, the trailing spaces became `<p><br>`) and the fence test already passed, so it is a guard, not proof of the fix. After it, `-k callout` passed (15 tests); on the real page `how-to-read-this-book.html` had 6 `callout-label` elements before and after, and the Builder reported the page byte-identical. `make check` passed (200 tests). The Evaluator probed `~~~` fences, indented code, capitals, inline code and nested `> >` and got no false callout. Across the 49 Markdown files in the repo only `book/how-a-session-works.md` and `book/the-practice-project.md` render differently: a marker's text now gets its own `<p>`, with the same look and the same callout counts (`reproduced-here`). Mutants: no inserted blank line was caught and so was priority 30; no `rstrip` survives, harmlessly (the blank line already removes the `<br>`); dropping the known-kinds check survives, so the docstring's claim that unknown kinds are untouched has no test yet.
+  - Still open, from the Evaluator, all in the backlog (not fixed): two callouts separated only by a blank line still merge (visible today in `book/how-a-session-works.md` and `book/the-practice-project.md`); a fence inside a blockquote callout that contains a marker line now renders worse than before (backticks as literal text, where before it became inline code by accident; no page triggers it); a known marker alone in the middle of a plain quote now splits that paragraph without making a callout.
+  - Not observed: no one has viewed the new index entry or the callouts in a browser.
 - No one has viewed these rendered pages in a browser yet, so colors are not observed, and `make serve` was not run.
