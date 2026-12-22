@@ -22,6 +22,7 @@ Terms the book uses, with where they first appear. Agent terms also get the clos
 - **Output style**: a file of instructions for how Claude Code writes to you. *Like* a formatter's config; *but* the model follows it by judgment, and named subagents such as the Reporter don't receive it.
 - **Harness**: here `lab-harness`, the Python package for building your own agents. *Like* a small framework: it handles the calls, your code decides what to do with them.
 - **Claude Code kit**: the planned plugin holding the lab's reusable skills, subagents and hooks. *Like* shared dotfiles with versions. Not built yet; it starts in Stage 2.
+- **Plugin marketplace**: a git repo with a file listing plugins that Claude Code can install. *Like* a private npm registry; *but* there is no single central one, you add each marketplace you trust. The planned `my-skills` repo is one.
 - **Scout**: the role that reads the web at an update pass and writes the briefing. The only role with web tools.
 - **Planner**: the role that picks a session's section and at most three tasks, with acceptance criteria.
 - **Builder**: the role that implements one task: code, tests, exercises.

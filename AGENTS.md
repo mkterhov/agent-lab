@@ -10,7 +10,7 @@ It has three products:
 
 1. **The book** (`book/`, rendered to `site/`, published on GitHub Pages): study notes the human comes back to, organized into pieces, chapters and sections, in the style of *Operating Systems: Three Easy Pieces*.
 2. **The practice project** (`practice/`): a small, realistic app with planted exercises (features, bugs, refactors, traps where AI tools tend to go wrong). The human practices Claude Code on it, and the dev agents are tested against it. It is not one of the human's real projects.
-3. **The framework** (`packages/`): what the human takes to other projects, and the lab's final product. It has two parts: the **harness** (`packages/harness`, `lab_harness`), reusable agent fundamentals in Python and the dev agents built on them (a diff reviewer first); and the **Claude Code kit** (`packages/claude-kit`, from Stage 2), the skills, subagents and hooks the human uses in their own Claude Code sessions, packaged as a plugin. Both are held to a higher bar than the rest of the repo.
+3. **The framework**: what the human takes to other projects, and the lab's final product. It has two parts: the **harness** (`packages/harness`, `lab_harness`), reusable agent fundamentals in Python and the dev agents built on them (a diff reviewer first); and the **skills repo** (`my-skills`, a separate private repo, from Stage 2), a list of the skills the human has approved, their own and reviewed public ones, from which each project installs what it needs. Its first entry is the **Claude Code kit**, a plugin with the skills, subagents and hooks the human uses in their own Claude Code sessions. Both are held to a higher bar than the rest of the repo.
 
 | Piece | About | Who does the work |
 |---|---|---|

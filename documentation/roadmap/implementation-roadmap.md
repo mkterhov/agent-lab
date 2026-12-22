@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status:** approved by the human (2026-12-19); Claude Code kit criteria added to Stages 2 to 5 with the human's approval (2026-12-22).
+**Status:** approved by the human (2026-12-19); Claude Code kit and skills repo criteria added to Stages 2 to 5 with the human's approval (2026-12-22).
 
 The goal (`AGENTS.md`): use Claude Code expertly, and build your own dev agents. Building AI features into products comes later.
 
@@ -10,7 +10,7 @@ Each stage writes a part of the book (`book/outline.md`) and builds what those s
 |---|---|---|---|---|
 | 0 | **current** | Book pages and callouts in the site; the practice project with its first exercises | Front matter | The ground to learn on |
 | 1 | planned | Exercises on context, planning and checking | Piece I, ch. 1–3 | How Claude Code works, and how to steer it |
-| 2 | planned | Exercises on subagents, skills, hooks, MCP and parallel sessions | Piece I, ch. 4–6 | Extending Claude Code |
+| 2 | planned | Exercises on subagents, skills, hooks, MCP and parallel sessions; the skills repo and the Claude Code kit | Piece I, ch. 4–6 | Extending Claude Code |
 | 3 | planned | The diff reviewer: a single call, then a tool loop, on the harness; its eval set from the planted bugs | Piece II, ch. 7–9 | Your first dev agent, measured |
 | 4 | planned | Sandboxing, bounds and prompt injection for the reviewer; plugging it into a project outside the lab | Piece II, ch. 10–11 | Making it safe and portable |
 | 5 | planned | A second dev agent (test-fixer or triager); a single-agent vs multi-agent comparison | Piece II, ch. 12 | When more agents help |
@@ -39,7 +39,11 @@ Acceptance:
 - Sections for Piece I chapters 4–6, each from an exercise.
 - The practice project gains a working project setup made by the human: a CLAUDE.md, at least one skill, one hook and one subagent, each explained in the book.
 - One exercise is done with two parallel sessions, and the section says when that helped and when it didn't.
-- Kit 0.1 exists as a plugin in `packages/claude-kit/`, holding only what both the lab and the practice project use. It has a README, a changelog, and a test that fails on lab-specific paths or names. It is installed in the practice project and used for one exercise.
+- The kit and skills repo design is workshopped with the human before it is built (see "Workshops" below).
+- A private `my-skills` repo exists, separate from the lab and created with the human's approval. It holds the list of approved skills (a Claude Code plugin marketplace) with its first two entries: `kit` and `arch-decisions`.
+- Kit 0.1 is a plugin holding only what both the lab and the practice project use. It has a README, a changelog, and a test that fails on lab-specific paths or names. The practice project installs it from the list and uses it for one exercise.
+- The kit supports involvement modes per project, and guidelines that build up from the human's decisions and apply only once the human approves them. One exercise shows an approved guideline being followed without asking, and named in the report.
+- The kit suggests skills from the approved list for a project, and installs one only after the human says yes.
 
 ## Stage 3: Your first dev agent, measured
 
@@ -56,7 +60,8 @@ Acceptance:
 - The reviewer runs with least privilege: an allowlist of tools, no writes, and loop, token and time bounds that are tested.
 - An experiment plants prompt injection in code comments and in a diff, and the reviewer never follows it. Failures become eval cases.
 - The reviewer runs in a project outside the lab, installed as a package and used from there (a CLI, a Claude Code hook or an MCP server), and the install steps are in the harness README.
-- The kit is installed, pinned to a version, in a project outside the lab and used for at least one real session there. The install steps are in its README.
+- The kit is installed from the skills repo, at a known version, in a project outside the lab and used for at least one real session there. The install steps are in its README.
+- At least one public skill has been reviewed by the human and added to the approved list, pinned to a commit.
 
 ## Stage 5: When more agents help
 
@@ -64,4 +69,22 @@ Acceptance:
 - A second dev agent, chosen by the human (test-fixer or triager), built on the same harness with its own eval.
 - An experiment compares a single agent with an orchestrator plus workers on one task, on quality, cost and latency. The multi-agent design stays only if it wins.
 - `lab-harness` 1.0: a stable API, used by at least one project outside this lab.
-- An update agent, started by the human, proposes a change to the kit. The candidate is benchmarked against the previous version, and the human decides whether to release it.
+- An update agent, started by the human, checks the kit and the public skills on the approved list for new versions, shows what changed, and proposes updates. A kit candidate is benchmarked against the previous version, and the human decides whether to release it.
+
+## Workshops
+
+The kit and skills repo criteria say what must be true at the end, not how. The human expects the design to change while it is built, so each part starts with a workshop:
+
+1. The orchestrator brings the open questions, two or three options with trade-offs, and a small example to try.
+2. The human chooses, changes or drops things.
+3. The result is a short decision record in `documentation/decisions/`, and only then does the Planner plan the build.
+
+If trying it shows the design is wrong, it goes back to a workshop. A workshop may change these criteria, with the human's approval.
+
+Open questions to start from:
+- **Modes (Stage 2):** Are three modes right? Which decisions count as hard to reverse? How much explanation comes with each mode?
+- **Guidelines (Stage 2):** Where do they live? How many similar decisions before one is proposed? How are old ones retired?
+- **Skills list (Stage 2):** What does reviewing a public skill involve? When does the kit suggest a skill, and how does it remember a no?
+- **Processes (Stage 2):** Which steps can a process plug into, and what must each one produce?
+- **Benchmark (Stage 3):** Which tasks, how many runs, and what budget?
+- **Update agent (Stage 5):** What may it propose, and what evidence must come with it?

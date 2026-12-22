@@ -124,6 +124,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
   - `claude plugin eval` runs cases with and without a plugin and reports the difference (paid model calls). No comparison of two plugin versions was found, so the lab would run each and compare. It is the "adopt" candidate for the benchmark runner in change 5; decide with an `/approach` run before Stage 3.
   - That command expects its cases in a folder below the plugin, outside the protected `evals/datasets/`. If it is adopted, that folder must be added to the protected files first.
   - The benchmark and the update agent get roadmap criteria now, not in a later proposal as change 5 said, because the human's note asks for them by the end of the lab.
+- **Update (2026-12-22): the kit moves to a separate skills repo.** Approved by the human in session. The kit lives in a private `my-skills` repo, not in `packages/claude-kit/`, so the human's other projects don't depend on the lab. The repo is a plugin marketplace: a list of approved skills, the human's own and reviewed public ones pinned to a commit. Each project installs what it needs. Tried locally with throwaway plugins in Claude Code 2.1.355 (temporary folders, no record kept in the repo): one list held a local plugin and one from a second git repo; two projects installed different sets; the pinned plugin stayed on its commit after its repo moved on. Not tried: installing from GitHub or from a private repo. The design is workshopped before it is built (roadmap, "Workshops").
 - **Status:** approved by the human in session (2026-12-22), as revised by the update above. Applied on `claude/gallant-bell-3rbozf`: product 3 in `AGENTS.md` and kit criteria for Stages 2 to 5 in the roadmap. Merge into `main` waits for the human. The kit is not built; nothing is built before Stage 2.
 
 ### 2026-12-20: Rename `/day` to `/session`, because there are several sessions a day
@@ -316,7 +317,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
   - **Roadmap wording, replacing the version above:**
 
     > The kit reads an involvement mode and its engineering processes from the project's configuration, and follows the project's approved guidelines. One process, architecture decisions, works in all three modes. In an exercise, a decision the human made earlier becomes an approved guideline, and a later similar task follows it without asking and names it in the report.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-22): "add it to the roadmap and let place to workshop them during implantation". Applied on `claude/gallant-bell-3rbozf`, merge pending. The roadmap states the outcomes; the details above (three modes, thresholds, scopes) are the starting point for the Stage 2 workshops, not settled design. Nothing is built.
 
 ### 2026-12-22: Callouts: split joined callouts, and skip quoted fences
 - **Proposed by:** reporter, from the Evaluator's follow-ups on Task 2 (2026-12-22)
