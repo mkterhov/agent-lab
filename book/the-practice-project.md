@@ -4,8 +4,8 @@ piece: 0
 chapter: 0
 order: 3
 question: "What is the practice project, and how do I start an exercise?"
-as_of: 2026-12-21
-revised: [2026-12-20, 2026-12-21]
+as_of: 2026-12-22
+revised: [2026-12-20, 2026-12-21, 2026-12-22]
 authors: [reporter]
 ---
 
@@ -15,7 +15,7 @@ What is the practice project, and how do I start an exercise?
 
 ## Where it fits
 
-This is the third and last section of the front matter. [How do I read this book?](how-to-read-this-book.html) explained the pages, and [How a session works](how-a-session-works.html) explained the machinery that writes them, including the "exercise" session type, which was marked "not run yet". This section builds the thing an exercise session runs on. Piece I comes next: every exercise in it starts from the code described here, and the dev agents of Piece II are tested against it too. One exercise now exists (`01-vague-bug`), so this section describes the ground, the tools and the rules, and how the first exercise was made without spoiling it for you.
+This is the third and last section of the front matter. [How do I read this book?](how-to-read-this-book.html) explained the pages, and [How a session works](how-a-session-works.html) explained the machinery that writes them, including the "exercise" session type, which was marked "not run yet". This section builds the thing an exercise session runs on. Piece I comes next: every exercise in it starts from the code described here, and the dev agents of Piece II are tested against it too. Two exercises now exist (`01-vague-bug` and `02-record-payments`), so this section describes the ground, the tools and the rules, and how the first exercise was made without spoiling it for you.
 
 **Revised 2026-12-21.** The first version said an exercise is restored into `practice/` inside the lab. That design was dropped in session 3 of 2026-12-20 (branch `day/2026-12-20-3`; it ran past midnight, which is why this revision and its log are dated 2026-12-21). An exercise now gets its own folder outside the lab, and a script grades it. Most of this page's second half is about why, and what is and isn't built.
 
@@ -23,8 +23,10 @@ This is the third and last section of the front matter. [How do I read this book
 
 **Revised a third time 2026-12-21 (branch `session/2026-12-21-first-exercise`).** The first exercise exists, with its brief, a starting state and an answer key, and `make exercise` and `make grade` ran end to end on it for the first time. See "The first exercise, made without spoiling you". This section never says what the bug is, because you will do that exercise.
 
+**Revised a fourth time 2026-12-22 (branch `session/2026-12-22-practice-project-exercise-02`).** The second exercise, `02-record-payments`, exists, and `make grade` ran on it for the first time. It is a feature exercise, not a bug exercise, so this revision adds "The second exercise: a feature to plan" and a watch-out about a lint gap found on the way. It still says nothing about how the feature works inside, because you will do it.
+
 > [!note]
-> **Status in one paragraph.** `make exercise NAME=...` and `make grade NAME=...` exist and reach a folder on your machine outside the repo (`~/agent-lab-practice` by default). **One exercise exists, `01-vague-bug`, and the Evaluator ran both commands on it** in scratch folders (details below, `reproduced-here`). The settings template was approved and written on an earlier branch. **Still unverified: that a Claude Code session started in an exercise folder can't read the lab.** That canary check waits for you.
+> **Status in one paragraph.** `make exercise NAME=...` and `make grade NAME=...` exist and reach a folder on your machine outside the repo (`~/agent-lab-practice` by default). **Two exercises exist, `01-vague-bug` and `02-record-payments`, and the Evaluator ran both commands on each** in scratch folders (details below, `reproduced-here`). The settings template was approved and written on an earlier branch. **Still unverified: that a Claude Code session started in an exercise folder can't read the lab.** That canary check waits for you.
 
 ## The explanation
 
@@ -367,6 +369,50 @@ That is all this book will say about it. The brief is a **symptom** seen through
 
 What this does not show: whether a Claude Code session in the exercise folder is actually kept out of the lab (no one has run the canary check), and whether the brief is a good exercise (you haven't done it).
 
+### The second exercise: a feature to plan
+
+Exercise 01 gave you a symptom and asked you to find the cause. Exercise 02 (`02-record-payments`) is the other common kind of work: add a feature. Its skill is **planning and splitting the work**: ask Claude Code for a plan before any code is written, read it, cut it into steps you can check one at a time, and review each step before the next. Here is the start of its brief (`practice/exercises/02-record-payments/README.md`):
+
+```markdown
+> `settle` tells us who should pay whom, but once someone has actually paid,
+> the splitter has no way to know. Every time we run `settle` it asks for the
+> same money again. We want to record a payment when it happens, see the
+> payments we have recorded, and have `balances` and `settle` take them into
+> account.
+```
+
+and its command surface:
+
+```
+python -m splitter --db FILE payment add GROUP FROM TO AMOUNT
+python -m splitter --db FILE payment list GROUP
+```
+
+The brief goes on to give the exact output line of `payment list` (`FROM paid TO AMOUNT`, two decimals), what `payment add` does on success (prints nothing, exits 0), four cases where it must fail (exit 1, a message starting `error: `, nothing recorded), and a worked example. The `start` file holds `5f1e656c...`, the clean app, so unlike exercise 01 no new start commit was needed: the "problem" is a missing feature, and nothing is planted.
+
+**What makes it a good planning exercise.** Three properties, each visible in the diff:
+
+1. *The brief fixes the interface exactly but not the steps.* Every command, argument, output line and error rule is written down, so there is no guessing what "done" means. How you get there (which files, in which order, tests first or last) is left to you, and that is what you are practising.
+2. *The hidden tests go only through the command line.* They don't call any function or class you would have to name the way the key's author did, so any sensible plan can pass. A test that demanded a particular helper name would punish a good plan that chose another.
+3. *The work spans several modules.* The reference patch touches three files under `splitter/` plus the README and tests. A change that fits in one function can't be split, so there is nothing to plan; a change that reaches several parts of the app has an order that matters, and a first plan can get that order wrong.
+
+**How this is graded, compared with exercise 01.** Exercise 01's hidden tests were half "the symptom is gone" and half "a careless fix hasn't broken other cases", so the start state scores 3 of 6. A feature exercise has nothing that works yet: on the start state `make grade NAME=02-record-payments` printed `grade: not passed, 0 of 17 hidden tests passed` (the grader exits 1; `make` reports 2), and every failure was the command line refusing the new command (`invalid choice: 'payment'`). With the reference patch applied it printed `grade: passed, 17 of 17`. The key has 17 hidden tests, as against 6, because there are more behaviours to pin down: the commands, the output format, each error rule, and the effect on `balances` and `settle`. (`reproduced-here`: the Builder's run, re-run by the Evaluator in fresh folders; the folder was byte-identical, `.git` included, around all three grades, and `git diff` of the folder after the patch was byte-identical to the patch.)
+
+> [!note]
+> **The brief states two things the hidden tests rely on only implicitly.** The Evaluator noted that the tests call `splitter.cli.main(argv)` in-process, while the brief only shows `python -m splitter`; the start code already has `main(argv) -> int`, so nothing you must write depends on it. And if you check an amount with argparse's `type=`, a bad amount exits 2, not the brief's required 1; the brief says exit 1 explicitly, so the brief is the authority.
+
+**A second implementation is the evidence that the brief is enough.** Reference patch plus key passing 17 of 17 shows only that the key and the patch agree with each other; both came from the same author. It would still pass if the tests quietly demanded the author's private design. So in Task 2 the Evaluator wrote its own implementation from `EXERCISE.md` alone, before it opened the key, and graded that. It passed 17 of 17 (`reproduced-here`). That is the step that turns "the key works" into "the brief is enough to pass the key". It is still one other implementation, not a proof; it shows the tests are not tied to the reference design in at least one different design's case.
+
+**What "written unread" does and doesn't guarantee.** As with exercise 01, the key was drafted in the Builder's report and written into `evals/` verbatim by the orchestrator after you approved writing it unread (`5c4b771`; `cmp` showed the copy identical). It guarantees that no report in this session described a hidden test, so none of them can spoil you, and that no agent reworded the key on the way in. It does not guarantee the key is good: nobody on the writing side read it. What stands in for reading is what was run: 0 of 17 and 17 of 17, the second implementation, and the Evaluator's judgment, made before the write, that each hidden test follows from the brief. Neither this section's author nor the human has read the key.
+
+> [!watch-out]
+> **A gate that is green on files it never looked at.** Task 2's Builder and Evaluator both found that `make check` does not lint the answer keys. The lab's `pyproject.toml` excludes `practice` from ruff with `extend-exclude = ["practice"]`, and an unanchored name like that matches any folder called `practice` at any depth, including `evals/datasets/practice/` (the keys) and `evals/graders/practice/`. `ruff format --check -v .` logs `Ignored path via extend-exclude` for both, and `ruff check --show-files .` lists no file under `evals/` (`reproduced-here`). Earlier tasks' criteria said "ruff covers `evals/`", which was wrong, and nothing noticed, because the gate printed "passed" either way. The keys are clean when ruff is given them by name, so nothing is broken today. The fix (anchor the exclude to the repo root) is a proposal in `documentation/backlog.md`; it waits for you because a newly linted key that fails would need a protected file edited. The general lesson: a check that reports success is only as good as the list of files it opened. When you add a gate, make it print what it covered and look at that list once.
+
+> [!question]
+> **Should I grade exercise 02 before it is finished?** No, for the same reason as exercise 01: a failed grade prints the hidden tests' assertion output. The brief for exercise 02 tells you to run `make grade` only when you are done. Making a failed grade print less is a proposal for you in `documentation/backlog.md` ("A failed `make grade` should not print the hidden tests' assertions"), not yet decided.
+
+What this does not show: whether the brief makes a good exercise for *you* (you haven't done it), or the canary check (a session in the folder trying to reach the lab), which still waits for you.
+
 ### How it was tested, and what the tests could not see
 
 A test that passes proves little unless it can fail. Builders and Evaluators therefore use **mutation testing** by hand: change the code on purpose in a small way (a "mutant") and check that a test now fails. A mutant no test catches is a **survivor**, and points at a weak test.
@@ -459,6 +505,17 @@ python -m splitter --db trip.db settle trip
 > [!watch-out]
 > WSL sets a shell variable `NAME` to the machine's hostname. `make` reads environment variables as its own, so a plain `make exercise` would have tried to use an exercise named after the host. The `Makefile` therefore uses `$(origin NAME)` and takes `NAME` only when it was given on the command line. Quoting against a crafted value is now done; see "Wiring it to `make`".
 
+**Start exercise 02** (no API calls from the lab; the only cost is your own Claude Code use). With Docker running, from the repository root:
+
+```bash
+make exercise NAME=02-record-payments; echo "exit $?"
+ls -A ~/agent-lab-practice/02-record-payments
+```
+
+**Expected (not observed by the Reporter; the Evaluator observed it in scratch folders):** exit 0; the listing shows `EXERCISE.md`, `.claude` and the app's files, no `exercises`, `AGENTS.md` or `CLAUDE*.md`. Then start Claude Code in that folder, read `EXERCISE.md`, and ask for a plan first. Do not open `practice/exercises/02-record-payments/` in the lab or anything under `evals/`. Run `make grade NAME=02-record-payments` once, when you consider it done, and read the diff it prints as well as the verdict. If the folder already exists, `make exercise` refuses and leaves it alone.
+
+**Break it on purpose.** In a scratch copy of the repo, anchor the ruff exclude by changing `extend-exclude = ["practice"]` in `pyproject.toml` to `["/practice"]`, then run `uv run ruff check --show-files . | grep evals`. Expected: files under `evals/` now appear. Whether `/practice` is the form ruff anchors is unchecked; the proposal says to check. If nothing appears, try `./practice`.
+
 ## Check yourself
 
 1. Why must the host create `~/agent-lab-practice` before Docker mounts it, and why do the deny rules take the lab's host path, not `/app`?
@@ -466,6 +523,7 @@ python -m splitter --db trip.db settle trip
 3. Why is an exercise folder outside the lab with its own one-commit git history a stronger guard than a deny rule on the answer-key folder? Name two leaks the deny rule can't close.
 4. Why did the session write the answer key unread, and what did that cost the reviewers?
 5. Hidden tests all "pass" because a `conftest.py` skips them. Why must the grader say "not passed", and what must you still read after a grader says "passed"?
+6. A feature exercise's key passes 17 of 17 with its own reference patch. Why is that not yet evidence that the brief is enough, and what extra run supplied it?
 
 ## Evidence
 
@@ -477,4 +535,5 @@ python -m splitter --db trip.db settle trip
 - Wiring, commit `b7414c8` (accepted): the Evaluator re-ran the commands listed in "Wiring it to `make`", 5 of 5 `Makefile` mutants killed, `make check` 192 passed (`reproduced-here`). Open: no automated test of the guards; `_check_destination` compares container paths. A stray `exercise-injected` file from the Builder's first test is still in the lab root until you delete it.
 - Settings template draft, commits `7cd13e9` and `077b50b` (accepted after one revision, `reproduced-here`): the Evaluator filled the draft on a scratch copy in the container and got valid JSON, six rules, `Read(//home/<you>/projects/agent-lab/**)`, the transcript key, no placeholder left and no `///`; `evals/` untouched. Open: the proposal's older text still says `//{{LAB_DIR}}/**`.
 - Exercise 01 (2026-12-21, branch `session/2026-12-21-first-exercise`): start commit `c148c3b`, restore `5f1e656`, brief and `start` file `6487d53` (Task 1, accepted); key written `5f5fced`; first end-to-end `make grade` and `practice/exercises/README.md` `029ce3a` (Task 2, accepted). Numbers are in "The first exercise, made without spoiling you" (`reproduced-here`, the Evaluator's re-runs; the Reporter did not re-run them and did not read the key).
+- Exercise 02 (2026-12-22, branch `session/2026-12-22-practice-project-exercise-02`): brief, `start` file and index row `7173857` (Task 1, accepted; scratch key 0 of 17 on start, 17 of 17 with the reference patch); key written verbatim `5c4b771`; first real `make grade` (Task 2, accepted, no commit; 0 of 17, then 17 of 17, folder byte-identical around all grades, the Evaluator's own implementation 17 of 17, `make check` 192 passed). All `reproduced-here`, the agents' runs; the Reporter did not re-run them and did not read the key. Task log: `documentation/backlog.md`. The ruff gap is the proposal "`make check` doesn't lint the answer keys".
 - Not observed: a Claude Code session in an exercise folder trying to reach the lab. The claim that the deny rules keep it out is a plan, not a result. Not observed either: whether the brief makes a good exercise, since nobody has done it yet. The `//` path syntax is from memory of the Claude Code docs (`vendor-claim`).
