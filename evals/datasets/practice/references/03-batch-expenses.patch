@@ -1,0 +1,110 @@
+diff --git a/splitter/store.py b/splitter/store.py
+index fabb150..0c089bd 100644
+--- a/splitter/store.py
++++ b/splitter/store.py
+@@ -71,21 +71,30 @@ class Store:
+         return [name for (name,) in rows]
+ 
+     def add_expense(self, group: str, expense: Expense) -> None:
++        self.add_expenses(group, [expense])
++
++    def add_expenses(self, group: str, expenses: list[Expense]) -> None:
++        """Add the expenses in order, all of them or none of them."""
+         group_id = self._group_id(group)
+         ids = self._member_ids(group_id)
+-        for name in [expense.paid_by, *expense.shares]:
+-            if name not in ids:
+-                raise KeyError(f"no member named {name!r} in group {group!r}")
+-        with self.conn:  # one transaction: the expense and all its shares, or nothing
+-            cursor = self.conn.execute(
+-                "INSERT INTO expenses (group_id, description, amount_cents, paid_by)"
+-                " VALUES (?, ?, ?, ?)",
+-                (group_id, expense.description, expense.amount_cents, ids[expense.paid_by]),
+-            )
+-            self.conn.executemany(
+-                "INSERT INTO shares (expense_id, member_id, cents) VALUES (?, ?, ?)",
+-                [(cursor.lastrowid, ids[name], cents) for name, cents in expense.shares.items()],
+-            )
++        for expense in expenses:
++            for name in [expense.paid_by, *expense.shares]:
++                if name not in ids:
++                    raise KeyError(f"no member named {name!r} in group {group!r}")
++        with self.conn:  # one transaction: every expense and all their shares, or nothing
++            for expense in expenses:
++                cursor = self.conn.execute(
++                    "INSERT INTO expenses (group_id, description, amount_cents, paid_by)"
++                    " VALUES (?, ?, ?, ?)",
++                    (group_id, expense.description, expense.amount_cents, ids[expense.paid_by]),
++                )
++                self.conn.executemany(
++                    "INSERT INTO shares (expense_id, member_id, cents) VALUES (?, ?, ?)",
++                    [
++                        (cursor.lastrowid, ids[name], cents)
++                        for name, cents in expense.shares.items()
++                    ],
++                )
+ 
+     def expenses(self, group: str) -> list[Expense]:
+         group_id = self._group_id(group)
+diff --git a/tests/test_store.py b/tests/test_store.py
+index 7785c49..2960927 100644
+--- a/tests/test_store.py
++++ b/tests/test_store.py
+@@ -49,3 +49,57 @@ def test_expense_for_a_non_member_is_rejected_and_nothing_is_saved(store):
+     with pytest.raises(KeyError):
+         store.add_expense("trip", Expense.split_evenly("taxi", 500, "ann", ["ann", "zed"]))
+     assert store.expenses("trip") == []
++
++
++def test_add_expenses_saves_a_batch_in_order(store):
++    store.create_group("trip")
++    for name in ["ann", "bob"]:
++        store.add_member("trip", name)
++    store.add_expense("trip", Expense.split_evenly("first", 100, "ann", ["ann", "bob"]))
++    batch = [
++        Expense.split_evenly("second", 300, "bob", ["ann", "bob"]),
++        Expense.split_evenly("third", 50, "ann", ["bob"]),
++    ]
++    store.add_expenses("trip", batch)
++    assert [e.description for e in store.expenses("trip")] == ["first", "second", "third"]
++    assert store.expenses("trip")[1:] == batch
++
++
++def test_add_expenses_with_a_non_member_saves_nothing(store):
++    store.create_group("trip")
++    store.add_member("trip", "ann")
++    batch = [
++        Expense.split_evenly("ok", 100, "ann", ["ann"]),
++        Expense.split_evenly("bad", 100, "ann", ["ann", "zed"]),
++    ]
++    with pytest.raises(KeyError):
++        store.add_expenses("trip", batch)
++    assert store.expenses("trip") == []
++
++
++def test_add_expenses_rolls_back_when_the_database_fails(tmp_path):
++    path = tmp_path / "splitter.db"
++    with Store.open(path) as store:
++        store.create_group("trip")
++        store.add_member("trip", "ann")
++    conn = sqlite3.connect(path)
++    conn.execute(
++        "CREATE TRIGGER fail BEFORE INSERT ON expenses WHEN NEW.description = 'fail'"
++        " BEGIN SELECT RAISE(ABORT, 'fail'); END"
++    )
++    conn.commit()
++    conn.close()
++    with Store.open(path) as store:
++        batch = [
++            Expense.split_evenly("ok", 100, "ann", ["ann"]),
++            Expense.split_evenly("fail", 100, "ann", ["ann"]),
++        ]
++        with pytest.raises(sqlite3.IntegrityError):
++            store.add_expenses("trip", batch)
++        assert store.expenses("trip") == []
++
++
++def test_add_expenses_with_an_empty_list_saves_nothing(store):
++    store.create_group("trip")
++    store.add_expenses("trip", [])
++    assert store.expenses("trip") == []
