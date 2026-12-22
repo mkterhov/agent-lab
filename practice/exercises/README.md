@@ -6,6 +6,7 @@ Each exercise is a task on the expense splitter that you do with Claude Code.
 |---|---|
 | `01-vague-bug` | giving Claude Code the right context |
 | `02-record-payments` | planning and splitting the work |
+| `03-batch-expenses` | checking the agent's output |
 
 The brief is in the exercise's `README.md`; read it, not the answer key.
 
