@@ -1,0 +1,309 @@
+diff --git a/README.md b/README.md
+index fc4b3fb..f176ca7 100644
+--- a/README.md
++++ b/README.md
+@@ -9,8 +9,8 @@ exercises in the book start from this code.
+ | File | What it does |
+ |---|---|
+ | `splitter/money.py` | integer cents: even and weighted splits that add up exactly, parsing and formatting amounts |
+-| `splitter/ledger.py` | `Expense`, balances per member, the settle-up plan |
+-| `splitter/store.py` | SQLite storage for groups, members, expenses and their shares |
++| `splitter/ledger.py` | `Expense`, `Payment`, balances per member, the settle-up plan |
++| `splitter/store.py` | SQLite storage for groups, members, expenses and their shares, and payments |
+ | `splitter/cli.py` | the command line |
+ | `tests/` | pytest suite |
+ 
+@@ -26,8 +26,13 @@ python -m splitter --db trip.db member add trip bob
+ python -m splitter --db trip.db expense add trip dinner 25.00 --paid-by ann
+ python -m splitter --db trip.db balances trip
+ python -m splitter --db trip.db settle trip
++python -m splitter --db trip.db payment add trip bob ann 12.50
++python -m splitter --db trip.db payment list trip
+ ```
+ 
++A payment records money one member has handed another, for example after
++`settle`; `balances` and `settle` count it.
++
+ ## Tests
+ 
+ From the repository root: `make practice-test` (in the container). From this
+diff --git a/splitter/cli.py b/splitter/cli.py
+index 48ce59d..f34b44d 100644
+--- a/splitter/cli.py
++++ b/splitter/cli.py
+@@ -3,6 +3,8 @@
+     group create NAME
+     member add GROUP NAME
+     expense add GROUP DESCRIPTION AMOUNT --paid-by NAME [--among A,B,...]
++    payment add GROUP FROM TO AMOUNT
++    payment list GROUP
+     balances GROUP
+     settle GROUP
+ """
+@@ -11,7 +13,7 @@ import argparse
+ import sqlite3
+ import sys
+ 
+-from splitter.ledger import Expense, balances, settle_up
++from splitter.ledger import Expense, Payment, balances, settle_up
+ from splitter.money import format_cents, parse_amount
+ from splitter.store import Store
+ 
+@@ -37,11 +39,23 @@ def build_parser() -> argparse.ArgumentParser:
+     expense_add.add_argument("--paid-by", required=True)
+     expense_add.add_argument("--among", help="comma-separated names (default: everyone)")
+ 
++    payment = commands.add_parser("payment").add_subparsers(dest="action", required=True)
++    payment_add = payment.add_parser("add")
++    payment_add.add_argument("group")
++    payment_add.add_argument("payer", metavar="FROM")
++    payment_add.add_argument("payee", metavar="TO")
++    payment_add.add_argument("amount", help="for example 12.34")
++    payment.add_parser("list").add_argument("group")
++
+     commands.add_parser("balances").add_argument("group")
+     commands.add_parser("settle").add_argument("group")
+     return parser
+ 
+ 
++def group_balances(store: Store, group: str) -> dict[str, int]:
++    return balances(store.members(group), store.expenses(group), store.payments(group))
++
++
+ def run(store: Store, args: argparse.Namespace) -> None:
+     match args.command:
+         case "group":
+@@ -54,13 +68,17 @@ def run(store: Store, args: argparse.Namespace) -> None:
+             store.add_expense(
+                 args.group, Expense.split_evenly(args.description, amount, args.paid_by, among)
+             )
++        case "payment" if args.action == "add":
++            payment = Payment(args.payer, args.payee, parse_amount(args.amount))
++            store.add_payment(args.group, payment)
++        case "payment":
++            for payment in store.payments(args.group):
++                print(f"{payment.payer} paid {payment.payee} {format_cents(payment.cents)}")
+         case "balances":
+-            result = balances(store.members(args.group), store.expenses(args.group))
+-            for name, cents in result.items():
++            for name, cents in group_balances(store, args.group).items():
+                 print(f"{name}: {format_cents(cents)}")
+         case "settle":
+-            result = balances(store.members(args.group), store.expenses(args.group))
+-            for transfer in settle_up(result):
++            for transfer in settle_up(group_balances(store, args.group)):
+                 print(f"{transfer.payer} pays {transfer.payee} {format_cents(transfer.cents)}")
+ 
+ 
+diff --git a/splitter/ledger.py b/splitter/ledger.py
+index 9c9b134..4679192 100644
+--- a/splitter/ledger.py
++++ b/splitter/ledger.py
+@@ -1,4 +1,4 @@
+-"""Expenses, balances and the settle-up plan. Pure functions, no storage."""
++"""Expenses, payments, balances and the settle-up plan. Pure functions, no storage."""
+ 
+ from dataclasses import dataclass
+ 
+@@ -36,6 +36,21 @@ class Expense:
+         return cls(description, amount_cents, paid_by, dict(zip(weights, parts, strict=True)))
+ 
+ 
++@dataclass(frozen=True)
++class Payment:
++    """Money `payer` has handed to `payee`, outside any expense."""
++
++    payer: str
++    payee: str
++    cents: int
++
++    def __post_init__(self) -> None:
++        if self.payer == self.payee:
++            raise ValueError(f"{self.payer!r} can't pay themselves")
++        if self.cents <= 0:
++            raise ValueError("a payment must be more than zero")
++
++
+ @dataclass(frozen=True, order=True)
+ class Transfer:
+     payer: str
+@@ -43,17 +58,23 @@ class Transfer:
+     cents: int
+ 
+ 
+-def balances(members: list[str], expenses: list[Expense]) -> dict[str, int]:
++def balances(
++    members: list[str], expenses: list[Expense], payments: list[Payment] | None = None
++) -> dict[str, int]:
+     """Net position per member: positive means the group owes them.
+ 
+     The payer is credited the whole amount and everyone is debited their
+-    share, so the balances of a group always sum to zero.
++    share, so the balances of a group always sum to zero. A payment is
++    credited to the payer and debited to the payee, so the sum stays zero.
+     """
+     result = dict.fromkeys(members, 0)
+     for expense in expenses:
+         result[expense.paid_by] += expense.amount_cents
+         for member, share in expense.shares.items():
+             result[member] -= share
++    for payment in payments or []:
++        result[payment.payer] += payment.cents
++        result[payment.payee] -= payment.cents
+     return result
+ 
+ 
+diff --git a/splitter/store.py b/splitter/store.py
+index fabb150..6994927 100644
+--- a/splitter/store.py
++++ b/splitter/store.py
+@@ -1,4 +1,4 @@
+-"""SQLite storage for groups, members and expenses.
++"""SQLite storage for groups, members, expenses and payments.
+ 
+ One expense is one row in `expenses` plus one row per member in `shares`, so
+ uneven splits are stored exactly as computed, never recomputed on read.
+@@ -9,7 +9,7 @@ from collections.abc import Iterator
+ from contextlib import contextmanager
+ from pathlib import Path
+ 
+-from splitter.ledger import Expense
++from splitter.ledger import Expense, Payment
+ 
+ SCHEMA = """
+ CREATE TABLE IF NOT EXISTS groups (
+@@ -35,6 +35,13 @@ CREATE TABLE IF NOT EXISTS shares (
+     cents INTEGER NOT NULL,
+     PRIMARY KEY (expense_id, member_id)
+ );
++CREATE TABLE IF NOT EXISTS payments (
++    id INTEGER PRIMARY KEY,
++    group_id INTEGER NOT NULL REFERENCES groups(id),
++    payer INTEGER NOT NULL REFERENCES members(id),
++    payee INTEGER NOT NULL REFERENCES members(id),
++    cents INTEGER NOT NULL CHECK (cents > 0)
++);
+ """
+ 
+ 
+@@ -104,6 +111,29 @@ class Store:
+             result.append(Expense(description, amount_cents, paid_by, dict(shares.fetchall())))
+         return result
+ 
++    def add_payment(self, group: str, payment: Payment) -> None:
++        group_id = self._group_id(group)
++        ids = self._member_ids(group_id)
++        for name in [payment.payer, payment.payee]:
++            if name not in ids:
++                raise KeyError(f"no member named {name!r} in group {group!r}")
++        with self.conn:
++            self.conn.execute(
++                "INSERT INTO payments (group_id, payer, payee, cents) VALUES (?, ?, ?, ?)",
++                (group_id, ids[payment.payer], ids[payment.payee], payment.cents),
++            )
++
++    def payments(self, group: str) -> list[Payment]:
++        """The group's payments, oldest first."""
++        rows = self.conn.execute(
++            "SELECT payer.name, payee.name, p.cents FROM payments p"
++            " JOIN members payer ON payer.id = p.payer"
++            " JOIN members payee ON payee.id = p.payee"
++            " WHERE p.group_id = ? ORDER BY p.id",
++            (self._group_id(group),),
++        )
++        return [Payment(payer, payee, cents) for payer, payee, cents in rows]
++
+     def _group_id(self, name: str) -> int:
+         row = self.conn.execute("SELECT id FROM groups WHERE name = ?", (name,)).fetchone()
+         if row is None:
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index d04e2b1..79af38d 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -36,3 +36,21 @@ def test_cli_reports_errors_without_a_traceback(tmp_path, capsys):
+     run(db, "group", "create", "trip")
+     assert run(db, "expense", "add", "trip", "x", "1.234", "--paid-by", "ann") == 1
+     assert "amount" in capsys.readouterr().err
++
++
++def test_cli_payments(tmp_path, capsys):
++    db = tmp_path / "splitter.db"
++    run(db, "group", "create", "trip")
++    for name in ["ann", "bob"]:
++        run(db, "member", "add", "trip", name)
++    run(db, "expense", "add", "trip", "lunch", "10", "--paid-by", "ann")
++    assert run(db, "payment", "add", "trip", "bob", "ann", "5") == 0
++    capsys.readouterr()
++
++    assert run(db, "payment", "list", "trip") == 0
++    assert capsys.readouterr().out.splitlines() == ["bob paid ann 5.00"]
++    assert run(db, "settle", "trip") == 0
++    assert capsys.readouterr().out == ""
++
++    assert run(db, "payment", "add", "trip", "bob", "bob", "1") == 1
++    assert capsys.readouterr().err.startswith("error: ")
+diff --git a/tests/test_ledger.py b/tests/test_ledger.py
+index 00d810d..ecc27eb 100644
+--- a/tests/test_ledger.py
++++ b/tests/test_ledger.py
+@@ -1,6 +1,6 @@
+ import pytest
+ 
+-from splitter.ledger import Expense, Transfer, balances, settle_up
++from splitter.ledger import Expense, Payment, Transfer, balances, settle_up
+ 
+ 
+ def make_expense(paid_by, amount, among):
+@@ -74,3 +74,16 @@ def test_settle_up_of_settled_group_is_empty():
+ def test_settle_up_rejects_balances_that_do_not_sum_to_zero():
+     with pytest.raises(ValueError):
+         settle_up({"ann": 100, "bob": -50})
++
++
++def test_a_payment_moves_the_payer_toward_zero():
++    expense = make_expense("ann", 1000, ["ann", "bob"])
++    paid = balances(["ann", "bob"], [expense], [Payment("bob", "ann", 300)])
++    assert paid == {"ann": 200, "bob": -200}
++
++
++def test_payment_rejects_paying_yourself_or_nothing():
++    with pytest.raises(ValueError):
++        Payment("ann", "ann", 100)
++    with pytest.raises(ValueError):
++        Payment("ann", "bob", 0)
+diff --git a/tests/test_store.py b/tests/test_store.py
+index 7785c49..cf57286 100644
+--- a/tests/test_store.py
++++ b/tests/test_store.py
+@@ -2,7 +2,7 @@ import sqlite3
+ 
+ import pytest
+ 
+-from splitter.ledger import Expense
++from splitter.ledger import Expense, Payment
+ from splitter.store import Store
+ 
+ 
+@@ -49,3 +49,22 @@ def test_expense_for_a_non_member_is_rejected_and_nothing_is_saved(store):
+     with pytest.raises(KeyError):
+         store.add_expense("trip", Expense.split_evenly("taxi", 500, "ann", ["ann", "zed"]))
+     assert store.expenses("trip") == []
++
++
++def test_payments_round_trip_in_order_and_per_group(store):
++    for group in ["trip", "home"]:
++        store.create_group(group)
++        for name in ["ann", "bob"]:
++            store.add_member(group, name)
++    store.add_payment("trip", Payment("bob", "ann", 500))
++    store.add_payment("trip", Payment("ann", "bob", 25))
++    assert store.payments("trip") == [Payment("bob", "ann", 500), Payment("ann", "bob", 25)]
++    assert store.payments("home") == []
++
++
++def test_payment_for_a_non_member_is_rejected_and_nothing_is_saved(store):
++    store.create_group("trip")
++    store.add_member("trip", "ann")
++    with pytest.raises(KeyError):
++        store.add_payment("trip", Payment("ann", "zed", 100))
++    assert store.payments("trip") == []

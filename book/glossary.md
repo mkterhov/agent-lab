@@ -51,5 +51,8 @@ Terms the book uses, with where they first appear.
 - **Start commit**: the commit whose `practice/` tree is an exercise's starting state, named in the exercise's `start` file. It stays in the lab's history, so the human who will do the exercise doesn't open it. See [The practice project](the-practice-project.html).
 - **Reference fix**: a patch, kept with the answer key, that makes all of an exercise's hidden tests pass. It proves the exercise is solvable and the key works; it is not the only accepted fix.
 - **Spoiler-free reporting**: splitting each agent's report into a part safe for the human who will do the exercise and a part for the orchestrator alone.
+- **Feature exercise**: an exercise whose starting state is the clean app and whose task is a missing feature (exercise 02), as against a bug exercise (01), where a problem is planted. Its start state scores 0 on the hidden tests. See [The practice project](the-practice-project.html).
+- **Written unread**: an answer key copied into `evals/` verbatim, with the human's approval, without anyone on the writing side reading it. It prevents spoilers; it does not show the key is good, which has to be shown by running it.
+- **Unanchored exclude**: an ignore pattern such as `"practice"` that matches a folder of that name at any depth, not only at the repo root. In ruff's `extend-exclude` it hid the answer keys from `make check`.
 - **Mutant** (see mutation testing): one deliberate small breakage of the code. Killed if a test fails, a survivor if none does.
 - **Tool restriction**: removing a tool from an agent's `tools:` list, so it cannot do something however it is instructed. Compare an instruction, which holds only while the model follows it.

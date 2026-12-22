@@ -5,6 +5,7 @@ Each exercise is a task on the expense splitter that you do with Claude Code.
 | Exercise | Skill practised |
 |---|---|
 | `01-vague-bug` | giving Claude Code the right context |
+| `02-record-payments` | planning and splitting the work |
 
 The brief is in the exercise's `README.md`; read it, not the answer key.
 
