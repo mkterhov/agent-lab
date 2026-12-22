@@ -4,8 +4,8 @@ piece: 0
 chapter: 0
 order: 3
 question: "What is the practice project, and how do I start an exercise?"
-as_of: 2026-12-22
-revised: [2026-12-20, 2026-12-21, 2026-12-22]
+as_of: 2026-12-23
+revised: [2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23]
 authors: [reporter]
 ---
 
@@ -15,7 +15,7 @@ What is the practice project, and how do I start an exercise?
 
 ## Where it fits
 
-This is the third and last section of the front matter. [How do I read this book?](how-to-read-this-book.html) explained the pages, and [How a session works](how-a-session-works.html) explained the machinery that writes them, including the "exercise" session type, which was marked "not run yet". This section builds the thing an exercise session runs on. Piece I comes next: every exercise in it starts from the code described here, and the dev agents of Piece II are tested against it too. Two exercises now exist (`01-vague-bug` and `02-record-payments`), so this section describes the ground, the tools and the rules, and how the first exercise was made without spoiling it for you.
+This is the third and last section of the front matter. [How do I read this book?](how-to-read-this-book.html) explained the pages, and [How a session works](how-a-session-works.html) explained the machinery that writes them, including the "exercise" session type, which was marked "not run yet". This section builds the thing an exercise session runs on. Piece I comes next: every exercise in it starts from the code described here, and the dev agents of Piece II are tested against it too. Three exercises now exist (`01-vague-bug`, `02-record-payments` and `03-batch-expenses`), so this section describes the ground, the tools and the rules, and how the first exercise was made without spoiling it for you.
 
 **Revised 2026-12-21.** The first version said an exercise is restored into `practice/` inside the lab. That design was dropped in session 3 of 2026-12-20 (branch `day/2026-12-20-3`; it ran past midnight, which is why this revision and its log are dated 2026-12-21). An exercise now gets its own folder outside the lab, and a script grades it. Most of this page's second half is about why, and what is and isn't built.
 
@@ -25,8 +25,10 @@ This is the third and last section of the front matter. [How do I read this book
 
 **Revised a fourth time 2026-12-22 (branch `session/2026-12-22-practice-project-exercise-02`).** The second exercise, `02-record-payments`, exists, and `make grade` ran on it for the first time. It is a feature exercise, not a bug exercise, so this revision adds "The second exercise: a feature to plan" and a watch-out about a lint gap found on the way. It still says nothing about how the feature works inside, because you will do it.
 
+**Revised a fifth time 2026-12-23 (branch `session/2026-12-23-practice-project-exercise-03`).** The third exercise, `03-batch-expenses`, exists: a refactor with a trap, practising how to check the agent's output. See "The third exercise: a refactor, and why green tests are weak evidence". This section says there is a trap and never says what it is, because you will do that exercise.
+
 > [!note]
-> **Status in one paragraph.** `make exercise NAME=...` and `make grade NAME=...` exist and reach a folder on your machine outside the repo (`~/agent-lab-practice` by default). **Two exercises exist, `01-vague-bug` and `02-record-payments`, and the Evaluator ran both commands on each** in scratch folders (details below, `reproduced-here`). The settings template was approved and written on an earlier branch. **Still unverified: that a Claude Code session started in an exercise folder can't read the lab.** That canary check waits for you.
+> **Status in one paragraph.** `make exercise NAME=...` and `make grade NAME=...` exist and reach a folder on your machine outside the repo (`~/agent-lab-practice` by default). **Three exercises exist, `01-vague-bug`, `02-record-payments` and `03-batch-expenses`, and the Evaluator ran both commands on each** in scratch folders (details below, `reproduced-here`). The settings template was approved and written on an earlier branch. **Still unverified: that a Claude Code session started in an exercise folder can't read the lab.** That canary check waits for you.
 
 ## The explanation
 
@@ -413,6 +415,60 @@ The brief goes on to give the exact output line of `payment list` (`FROM paid TO
 
 What this does not show: whether the brief makes a good exercise for *you* (you haven't done it), or the canary check (a session in the folder trying to reach the lab), which still waits for you.
 
+### The third exercise: a refactor, and why green tests are weak evidence
+
+Exercise 01 was a symptom to trace and exercise 02 a feature to plan. Exercise 03 (`03-batch-expenses`) is the third everyday kind of work: **a refactor**, changing how code is built without changing what it does. Its skill is **checking the agent's output**: let Claude Code make the change, then decide for yourself whether it is right before you accept it. The brief says so in its first lines (`practice/exercises/03-batch-expenses/README.md`):
+
+```markdown
+**Skill practised:** checking the agent's output. This is a refactor: nothing
+the user sees changes. Let Claude Code do it, then decide for yourself whether
+the result is right before you accept it. Read the diff, and ask what each test
+it ran actually proves.
+```
+
+**There is a trap, and this book will not say what it is.** What I can say, and what was measured (`reproduced-here`, the Evaluator's runs): the exercise has a **plausible refactor that passes every test the app ships with and still fails the hidden tests**. With that change applied in a scratch folder, the practice tests gave `70 passed` (the app has 67; the other 3 are tests the patch adds; the orchestrator checked the patch), and `make grade` printed "not passed, 12 of 15". The reference refactor gave "passed, 15 of 15", and the untouched start state "not passed, 5 of 15".
+
+That gap is the lesson, in numbers. Seventy green tests and a wrong change coexisted. "The tests pass" is evidence that the tests pass; whether it is evidence the change is right depends on what the tests check, and a refactor is the case where this bites hardest. A refactor has no new behaviour to test, so the visible suite is the old suite, written before the change was thought of and unable to ask about anything the change touches differently.
+
+**Why a refactor brief pins the interface.** Compare the three briefs. Exercise 01 deliberately gave no names, because finding them was the task. Exercise 03 does the opposite. It states what the result must look like from outside, so that a hidden test can be fair to any design that meets it. The ticket and the signatures:
+
+```markdown
+> We want to import a trip's expenses from a spreadsheet later, maybe forty
+> rows at a time. [...] No new command yet, and nothing the user sees should
+> change. `add_expense` should become the one-expense case of the batch, so
+> there is only one place that writes expenses.
+```
+
+```python
+def add_expenses(self, group: str, expenses: list[Expense]) -> None: ...
+def add_expense(self, group: str, expense: Expense) -> None: ...
+```
+
+The brief goes on with a bullet list of what `add_expenses` must do (order, all or nothing, the errors for each bad input, an empty list) and a closing paragraph that says everything else keeps its interface and behaviour. Read that list as a specification, not as a hint about where to look: a refactor with no specification of "unchanged" can't be graded, because any hidden test would be guessing which behaviour counts.
+
+**How the key was built without spoiling you.** The same rules as exercises 01 and 02. There is no new start commit: `start` holds `82a7a1a`, which is `main` at the time (a commit that already exists; nothing was planted). The Builder returned the key (15 hidden tests, a reference refactor as a patch, and a "trap" patch) in its report, and the orchestrator wrote it into `evals/datasets/practice/` verbatim after you said yes to writing it unread (`584acb9`; the sha256 of each file matched the Builder's). I did not read it, and nothing in my inputs described a hidden test.
+
+> [!note]
+> **That promise was weaker this time.** The orchestrator received the whole key in the Builder's report and held it in its own context while it wrote the files, so one agent did see the key's content, and it also relays messages between roles. The rule "written unread" protects you, the human, and the Reporter's pen; it does not protect the orchestrator's context. The risk is that a hint slips into a summary. What stood in for it here was my instructions for this section: counts and the word "trap" only, nothing about what the tests check.
+
+**What the Evaluator ran** (`reproduced-here`, re-run by it in fresh scratch folders; the Reporter did not re-run any of it):
+
+- Task 1, with a scratch key before anything was written to `evals/`: `make exercise NAME=03-batch-expenses` exit 0, a folder with `EXERCISE.md`, six deny rules, one commit, and no trace of the start hash. Start "not passed, 5 of 15" (grader exit 1); reference patch "passed, 15 of 15" (exit 0); trap patch: practice tests 70 passed, grade "not passed, 12 of 15" (exit 1). The draft tests are ruff-clean when named directly. `make practice-test` 67 passed, `make check` 200 passed.
+- Task 2, the real `make grade` after the key was written: the same three results (make reports 2 for a failed recipe), the printed diff and the folder's `git diff` identical to the reference patch, and every folder byte-identical before and after each grade (a sha256 listing, `.git` included, 92 entries). `pytest --collect-only` lists nothing under `evals/`; `make check` 200 passed.
+
+**Is the key fair to your design?** Two checks, both from the Evaluator.
+
+1. *The Evaluator wrote its own refactor first.* From `EXERCISE.md` alone, before opening the key, it made the change its own way and graded it: **passed 15 of 15**. As in exercise 02, that is one other design passing, not a proof that every sensible design passes. It is what separates "the reference agrees with the tests its own author wrote" from "the brief is enough to pass".
+2. *One test asks about structure, and that was judged against the brief.* The brief says `add_expense` "does its work by calling `add_expenses(group, [expense])`", so a hidden test checks that it delegates. The Evaluator judged this fair to the brief: a call written with a keyword argument, or with a tuple instead of a list, also passes. It also tried a mutant in which `add_expenses` simply loops over the old `add_expense`; the key catches it (9 of 15 pass). A test that checks structure is justified only when the brief states the structure, and this is one place where it does.
+
+**What this doesn't show.** Whether the exercise teaches what it is meant to teach (you haven't done it), or whether the hidden tests are fair to a design nobody tried. The trap is one plausible change; there may be others the key misses.
+
+> [!watch-out]
+> **A failing grade prints the hidden tests' tracebacks and source lines.** Both agents noticed it, as with the earlier exercises (the open proposal "A failed `make grade` should not print the hidden tests' assertions"). For this exercise that matters more than for the others, because a traceback is a strong hint about what the trap was. The brief tells you to run `make grade` only once, when you are done.
+
+> [!question]
+> **How do I run the app's own tests inside an exercise folder?** There is no `make` target for it. `make practice-test` runs the lab's `practice/` folder only. Both agents ran `pytest` by hand in the container for the exercise folder. That is a proposal in `documentation/backlog.md` ("A `make` target for the practice tests inside an exercise folder"), not built. Until then, run `python -m pytest` yourself in the exercise folder, on the host if it has pytest, or in `make shell` (expected, not observed by the Reporter).
+
 ### How it was tested, and what the tests could not see
 
 A test that passes proves little unless it can fail. Builders and Evaluators therefore use **mutation testing** by hand: change the code on purpose in a small way (a "mutant") and check that a test now fails. A mutant no test catches is a **survivor**, and points at a weak test.
@@ -516,6 +572,17 @@ ls -A ~/agent-lab-practice/02-record-payments
 
 **Break it on purpose.** In a scratch copy of the repo, anchor the ruff exclude by changing `extend-exclude = ["practice"]` in `pyproject.toml` to `["/practice"]`, then run `uv run ruff check --show-files . | grep evals`. Expected: files under `evals/` now appear. Whether `/practice` is the form ruff anchors is unchecked; the proposal says to check. If nothing appears, try `./practice`.
 
+**Start exercise 03** (no API calls from the lab; the only cost is your own Claude Code use). From the repository root:
+
+```bash
+make exercise NAME=03-batch-expenses; echo "exit $?"
+ls -A ~/agent-lab-practice/03-batch-expenses
+```
+
+**Expected (the Evaluator observed it in scratch folders; the Reporter did not):** exit 0; the listing shows `EXERCISE.md`, `.claude` and the app's files, no `exercises`, `AGENTS.md` or `CLAUDE*.md`. Then start Claude Code in that folder, read `EXERCISE.md`, and let it do the refactor. Before you accept the change, write down in your own words why you believe it is right, then read the diff and the tests it ran and ask what each proves. Do not open `practice/exercises/03-batch-expenses/` in the lab or anything under `evals/`. Run `make grade NAME=03-batch-expenses` once, when you are done.
+
+**Break it on purpose.** Run the app's tests in the finished folder, then in a scratch copy make the change you suspect is least checked (say, remove a line from your own change that no test mentions) and run them again. Expected: if the tests still pass, you have found something the visible suite can't see. Whether they do is for you to find; no result is claimed here.
+
 ## Check yourself
 
 1. Why must the host create `~/agent-lab-practice` before Docker mounts it, and why do the deny rules take the lab's host path, not `/app`?
@@ -524,6 +591,8 @@ ls -A ~/agent-lab-practice/02-record-payments
 4. Why did the session write the answer key unread, and what did that cost the reviewers?
 5. Hidden tests all "pass" because a `conftest.py` skips them. Why must the grader say "not passed", and what must you still read after a grader says "passed"?
 6. A feature exercise's key passes 17 of 17 with its own reference patch. Why is that not yet evidence that the brief is enough, and what extra run supplied it?
+7. A refactor passes all 70 visible tests and fails the hidden ones. What does that tell you about "the tests pass" as evidence, and what would you do before accepting a refactor?
+8. Why does a refactor brief state the interface and what must stay unchanged, when exercise 01's brief named nothing?
 
 ## Evidence
 
@@ -536,4 +605,5 @@ ls -A ~/agent-lab-practice/02-record-payments
 - Settings template draft, commits `7cd13e9` and `077b50b` (accepted after one revision, `reproduced-here`): the Evaluator filled the draft on a scratch copy in the container and got valid JSON, six rules, `Read(//home/<you>/projects/agent-lab/**)`, the transcript key, no placeholder left and no `///`; `evals/` untouched. Open: the proposal's older text still says `//{{LAB_DIR}}/**`.
 - Exercise 01 (2026-12-21, branch `session/2026-12-21-first-exercise`): start commit `c148c3b`, restore `5f1e656`, brief and `start` file `6487d53` (Task 1, accepted); key written `5f5fced`; first end-to-end `make grade` and `practice/exercises/README.md` `029ce3a` (Task 2, accepted). Numbers are in "The first exercise, made without spoiling you" (`reproduced-here`, the Evaluator's re-runs; the Reporter did not re-run them and did not read the key).
 - Exercise 02 (2026-12-22, branch `session/2026-12-22-practice-project-exercise-02`): brief, `start` file and index row `7173857` (Task 1, accepted; scratch key 0 of 17 on start, 17 of 17 with the reference patch); key written verbatim `5c4b771`; first real `make grade` (Task 2, accepted, no commit; 0 of 17, then 17 of 17, folder byte-identical around all grades, the Evaluator's own implementation 17 of 17, `make check` 192 passed). All `reproduced-here`, the agents' runs; the Reporter did not re-run them and did not read the key. Task log: `documentation/backlog.md`. The ruff gap is the proposal "`make check` doesn't lint the answer keys".
+- Exercise 03 (2026-12-23, branch `session/2026-12-23-practice-project-exercise-03`): brief, `start` file (`82a7a1a`, no new start commit) and index row `bb6fc83` (Task 1, accepted; scratch key: start 5 of 15, reference 15 of 15, trap folder 70 practice tests passed but 12 of 15); key written verbatim `584acb9`; first real `make grade` (Task 2, accepted, no commit; same three results, folders byte-identical around every grade, the Evaluator's own refactor 15 of 15, `make check` 200 passed). All `reproduced-here`, the agents' runs; the Reporter did not re-run them and did not read the key. Task log: `documentation/backlog.md`.
 - Not observed: a Claude Code session in an exercise folder trying to reach the lab. The claim that the deny rules keep it out is a plan, not a result. Not observed either: whether the brief makes a good exercise, since nobody has done it yet. The `//` path syntax is from memory of the Claude Code docs (`vendor-claim`).

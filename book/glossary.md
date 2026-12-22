@@ -26,6 +26,9 @@ Terms the book uses, with where they first appear.
 - **Bind mount**: a folder on the host shown inside a container at a chosen path. If the host folder is missing, Docker creates it owned by root, so the `Makefile` creates it first. See [The practice project](the-practice-project.html).
 - **Deny rule**: a `Tool(path pattern)` entry under `permissions.deny` in a Claude Code settings file; Claude Code refuses that tool on matching paths. See [The practice project](the-practice-project.html).
 - **Shell injection**: a value that ends the intended command and starts another because it was pasted into shell text. The fix is to pass it as an environment variable used inside double quotes.
+- **Refactor**: a change to how code is built that must not change what it does from outside. The only honest check is that behaviour stayed the same, so a refactor brief pins down the interface and what must not change. See [The practice project](the-practice-project.html).
+- **Visible tests / hidden tests**: the tests that ship with an exercise's code, and the answer key's tests that the session never sees. A change can pass the first and fail the second.
+- **All or nothing (atomic)**: a write that either saves every part or saves none.
 - **Protected file**: a file agents may not change without the human's approval (for example `AGENTS.md` and `.claude/agents/**`). The full list is in [How a session works](how-a-session-works.html).
 - **Proposal**: an agent's written request to change a protected file, with what, why and evidence, in `documentation/backlog.md`. The human decides.
 - **Prompt injection**: text inside content a model reads (a web page, a code comment) that tries to give the model orders. The reason the web reader and the code editor are separate roles.

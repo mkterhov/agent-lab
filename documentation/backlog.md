@@ -278,6 +278,12 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** (a) is visible today in `book/how-a-session-works.md` (lines 103, 106, 109) and `book/the-practice-project.md` (lines 214, 317); it is older than this session. (b) is a regression found by the Evaluator in commit 9e774e2: backticks now show as literal text where before they became inline code by accident; no page triggers it (`reproduced-here`, Evaluator run). The section "How do I read this book?" lists both as open limits. Not protected files.
 - **Status:** open
 
+### 2026-12-23: A `make` target for the practice tests inside an exercise folder
+- **Proposed by:** reporter, from both agents' findings on exercise 03 (2026-12-23)
+- **What:** Add a target (for example `make exercise-test NAME=...`) that runs `pytest` in `$LAB_PRACTICE_DIR/<name>` inside the container, with `NAME` handled the way `exercise` and `grade` handle it (environment variable, no shell text). Not a protected file.
+- **Why and evidence:** `make practice-test` runs only the `practice/` folder of the lab. To run the visible tests in an exercise folder, the Builder and the Evaluator of exercise 03 both ran pytest by hand in the container (`reproduced-here`, Task log 2026-12-23). The human doing an exercise will want the same, and the guidance "read what the tests prove" is easier to follow when running them is one command.
+- **Status:** open
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
