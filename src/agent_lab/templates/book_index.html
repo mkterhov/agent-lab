@@ -17,6 +17,8 @@
 {% for entry in heading.entries %}
   {% if entry.section %}
   <li class="written"><a href="{{ base }}book/{{ entry.section.slug }}.html">{{ entry.question }}</a></li>
+  {% elif glossary and entry.names_glossary %}
+  <li class="written"><a href="{{ base }}book/glossary.html">{{ entry.question }}</a></li>
   {% else %}
   <li class="unwritten">{{ entry.question }} <span class="badge">not written yet</span></li>
   {% endif %}

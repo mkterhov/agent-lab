@@ -53,6 +53,8 @@ _CALLOUT_MARKER = re.compile(r"\A\[!([a-z-]+)\][ \t]*\n?")
 _OUTLINE_HEADING = re.compile(r"^(##|###) (.+)$")
 _OUTLINE_ENTRY = re.compile(r"^- (.+)$")
 _PLANNED = re.compile(r"\s*·\s*planned\s*$")
+# The appendix entry for the glossary names its file instead of asking a question.
+GLOSSARY_ENTRY_FILE = "`book/glossary.md`"
 
 
 class SiteError(ValueError):
@@ -115,6 +117,14 @@ class OutlineEntry:
 
     question: str
     section: Section | None
+
+    @property
+    def names_glossary(self) -> bool:
+        """True for the appendix entry that stands for the glossary, which is not a section.
+
+        The book index links it to the glossary page when there is one.
+        """
+        return GLOSSARY_ENTRY_FILE in self.question
 
 
 @dataclass(frozen=True)
