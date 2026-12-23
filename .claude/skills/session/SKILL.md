@@ -49,10 +49,10 @@ Builders run one at a time on the same branch; don't run them in parallel.
 
 ## 3b. Exercise session: the human practises
 1. Give the human the exercise from the Planner: the brief from `practice/exercises/`, the goal, and the one Claude Code skill it is meant to practise. Never show the answer key.
-2. The human does it themself with Claude Code, in a separate session in `practice/`, on this branch. Wait for them.
-3. When they're back, collect: `git diff` of their work, and their own account. Ask three short questions: what they asked Claude Code to do, what went wrong or surprised them, and what they would do differently. Keep their answers verbatim; they are the human's words.
-4. Run the `evaluator` subagent to check the result against the exercise's answer key and the practice project's tests. Its verdict is feedback for the human, not a gate.
-5. Commit the human's work: `git commit -m "Exercise: <name>" -m "<evaluator result>"`.
+2. The human runs `make exercise NAME=<nn-slug>` in the lab, then starts Claude Code in the exercise's own folder (`~/agent-lab-practice/<nn-slug>/` by default), not in the lab. If the folder already exists, ask whether to continue in it; never replace it without the human's yes. Wait for them.
+3. When they're back, collect everything they changed in that folder since its first commit, new files included, without changing the folder, and their own account. Ask three short questions: what they asked Claude Code to do, what went wrong or surprised them, and what they would do differently. Keep their answers verbatim; they are the human's words.
+4. Run the `evaluator` subagent to check the result with `make grade NAME=<nn-slug>`, against the exercise's answer key and the practice project's tests. Its verdict is feedback for the human, not a gate.
+5. Don't commit the human's solution to the lab: it is published, and a later agent under test could find it. Record the exercise's name and the grade's counts in the session log.
 
 ## 4. Report
 Save `git diff main..HEAD -- . ':!uv.lock'` to a file in the session's scratchpad. Run the `reporter` subagent with: the session type, the target section, the briefing path if any, the tasks and proposals, every Builder report and Evaluator verdict, the human's account (exercise sessions), `git log --oneline main..HEAD`, and the diff file's path. The Reporter has no shell, so its excerpts must come from that diff, not from the agents' reports. It writes or revises the section in `book/` and writes `journal/<today>-<section-slug>.md`, the session log with the process observation.

@@ -21,6 +21,7 @@ Follow the section pattern in `AGENTS.md`: the question, where it fits, the expl
 - **Callouts:** use `> [!note]`, `> [!watch-out]`, `> [!inside-claude-code]` and `> [!question]` where they help a reader. Never write a `> [!your-note]` yourself except to quote the human verbatim, as above, and never edit an existing one.
 - **Homework:** something to run, what to watch for (labelled expected), and one way to break it on purpose. No paid API call without its expected cost.
 - **Evidence:** every claim of success needs a verdict or a run behind it, with its evidence label. Expected and observed are labelled separately.
+- **Length:** aim for at most 3,000 words. How something was built, tested and revised goes in the session log, which the section links.
 - **Revising** an existing section: change what the session taught, add today's date to `revised`, and keep everything still true. Never delete a `> [!your-note]`.
 - **Going deeper** on the human's question: add the answer to the section as a `> [!question]` callout or a subsection, at the depth they asked for.
 - If the session answers an open question in `documentation/questions.md`, set its status line to `answered` with a link to the section. Don't change the question.

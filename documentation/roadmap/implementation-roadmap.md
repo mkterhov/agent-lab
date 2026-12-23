@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status:** approved by the human (2026-12-19). Revision of 2026-12-23 (the framework stage) is a draft until its merge is approved: [decision](../decisions/2026-12-23-the-framework-is-the-destination.md).
+**Status:** approved by the human (2026-12-19). Revised with the human's approval on 2026-12-23 (the framework stage): [decision](../decisions/2026-12-23-the-framework-is-the-destination.md).
 
 The goal (`AGENTS.md`): use Claude Code expertly, and build your own dev agents. Building AI features into products comes later. What the human takes away is **the framework**: a Claude Code kit and `lab-harness`, versioned, and carried into their other projects.
 

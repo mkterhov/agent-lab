@@ -1,6 +1,6 @@
 # Outline
 
-Approved by the human (2026-12-19); the framework entries are a draft of 2026-12-23. The Planner picks the next unwritten section from here. A `/ask` question can add a section anywhere. Each entry is a section's question; its status is `planned` until a session writes it. Stage numbers refer to `documentation/roadmap/implementation-roadmap.md`. Chapters are numbered 1 to 13 across the whole book, not per piece, and front-matter sections use `chapter: 0` (the human, 2026-12-20).
+Approved by the human (2026-12-19); the framework entries were added with their approval on 2026-12-23. The Planner picks the next unwritten section from here. A `/ask` question can add a section anywhere. Each entry is a section's question; its status is `planned` until a session writes it. Stage numbers refer to `documentation/roadmap/implementation-roadmap.md`. Chapters are numbered 1 to 13 across the whole book, not per piece, and front-matter sections use `chapter: 0` (the human, 2026-12-20).
 
 ## Front matter (Stage 0)
 

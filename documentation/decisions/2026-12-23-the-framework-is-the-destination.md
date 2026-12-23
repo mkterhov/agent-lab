@@ -1,7 +1,7 @@
 # The framework is the destination, and practice comes before more tooling
 
 - **Date:** 2026-12-23
-- **Status:** draft. The human liked the direction in session (2026-12-23) and asked for this draft; it is accepted when they approve the merge.
+- **Status:** accepted (2026-12-23). The human approved the draft, the seven protected-file edits and the merge in session.
 - **Source:** the human's notes [What I want from the lab](../../journal/2026-12-19-what-i-want-from-the-lab.md) and [The framework is the final product](../../journal/2026-12-20-the-framework-is-the-final-product.md), and a review of the lab against them on 2026-12-23.
 - **Builds on:** [The lab becomes a study book](2026-12-19-the-lab-becomes-a-study-book.md). The goal, the book and the practice project stay as they are.
 

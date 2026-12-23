@@ -10,7 +10,7 @@ It has three products:
 
 1. **The book** (`book/`, rendered to `site/`, published on GitHub Pages): study notes the human comes back to, organized into pieces, chapters and sections, in the style of *Operating Systems: Three Easy Pieces*.
 2. **The practice project** (`practice/`): a small, realistic app with planted exercises (features, bugs, refactors, traps where AI tools tend to go wrong). The human practices Claude Code on it, and the dev agents are tested against it. It is not one of the human's real projects.
-3. **The harness and the dev agents** (`packages/harness`, `lab_harness`): reusable agent fundamentals, and the dev agents built on them (a diff reviewer first). The human will use these in other projects, so they are held to a higher bar than the rest of the repo.
+3. **The framework** (`packages/`): what the human carries into other projects, and the lab's final product. It has two parts: `lab-harness`, reusable agent fundamentals with the dev agents built on them (a diff reviewer first), and, from Stage 2, a Claude Code kit of skills, subagents, hooks and settings. Versions are compared on benchmark tasks, and only the human releases one. The human will use these in other projects, so they are held to a higher bar than the rest of the repo.
 
 | Piece | About | Who does the work |
 |---|---|---|
@@ -23,6 +23,7 @@ Optimize for what the human can learn and reuse. Honest evidence beats volume.
 Authoritative documents:
 
 - Design decision: `documentation/decisions/2026-12-19-the-lab-becomes-a-study-book.md`
+- Direction since 2026-12-23: `documentation/decisions/2026-12-23-the-framework-is-the-destination.md`
 - Roadmap: `documentation/roadmap/implementation-roadmap.md`
 - Current stage: `documentation/stages/stage-00-ground.md`, TODO `documentation/stages/stage-00-todo.md`
 - Book outline: `book/outline.md`
@@ -61,6 +62,8 @@ One `/session` run is one session, and **one session writes one book section**. 
 
 Every session ends with one process observation (what helped or got in the way of this session) and, when warranted, a proposal. Then the human is asked to approve the merge. The details live in `.claude/skills/session/SKILL.md`.
 
+Until Stage 1 is done, an exercise session comes before a build session whenever an exercise is ready. A session changes the site builder, the exercise commands or the lab's process only when an exercise or a section is blocked without it; other ideas go to the backlog.
+
 ## Git and approval
 
 - Each session works on a branch `session/YYYY-MM-DD-<slug>`, always with a slug that names its section, created from an up-to-date, clean `main`. Branches from before 2026-12-21 are named `day/YYYY-MM-DD[-<n or slug>]`.
@@ -92,6 +95,7 @@ An agent that wants one of these changed writes a **proposal** in `documentation
   6. **Check yourself**: two or three questions.
   7. **Evidence**: links to the tests, commits, runs and sessions behind each claim, with evidence labels.
 - Sections are living study notes: they are revised when the lab learns more, and each revision adds a date to `revised` and a line to that session's log. Posts in `journal/` are a log and are never rewritten; corrections go into a later post that links the earlier one.
+- A section aims for at most 3,000 words. How something was built, tested and revised goes in the session log, which the section links.
 - Write for a reader who is learning. Label expected and observed results separately. Never present an expected result as observed.
 
 ## The journal
