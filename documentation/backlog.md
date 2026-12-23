@@ -284,6 +284,24 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** `make practice-test` runs only the `practice/` folder of the lab. To run the visible tests in an exercise folder, the Builder and the Evaluator of exercise 03 both ran pytest by hand in the container (`reproduced-here`, Task log 2026-12-23). The human doing an exercise will want the same, and the guidance "read what the tests prove" is easier to follow when running them is one command.
 - **Status:** open
 
+### 2026-12-23: Pivot: the protected-file changes for the framework stage and practice first
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **What:** The edits that the draft decision [The framework is the destination](decisions/2026-12-23-the-framework-is-the-destination.md) needs in protected files. Each can be approved separately. None has been made.
+  1. **`AGENTS.md`, "Project purpose", product 3.** Replace the first sentence ("**The harness and the dev agents** … (a diff reviewer first).") with: "**The framework** (`packages/`): what the human carries into other projects, and the lab's final product. It has two parts: `lab-harness`, reusable agent fundamentals with the dev agents built on them (a diff reviewer first), and, from Stage 2, a Claude Code kit of skills, subagents, hooks and settings. Versions are compared on benchmark tasks, and only the human releases one." The sentence after it ("The human will use these in other projects …") stays.
+  2. **`AGENTS.md`, "A session".** Add at the end: "Until Stage 1 is done, an exercise session comes before a build session whenever an exercise is ready. A session changes the site builder, the exercise commands or the lab's process only when an exercise or a section is blocked without it; other ideas go to the backlog."
+  3. **`AGENTS.md`, "The book".** Add to the list: "A section aims for at most 3,000 words. How something was built, tested and revised goes in the session log, which the section links."
+  4. **`AGENTS.md`, "Authoritative documents".** Add: "Direction since 2026-12-23: `documentation/decisions/2026-12-23-the-framework-is-the-destination.md`".
+  5. **`.claude/skills/session/SKILL.md`, step 3b.** It still describes exercises inside the lab. Replace items 2, 3 and 5 with:
+     - "2. The human runs `make exercise NAME=<nn-slug>` in the lab, then starts Claude Code in the exercise's own folder (`~/agent-lab-practice/<nn-slug>/` by default), not in the lab. If the folder already exists, ask whether to continue in it; never replace it without the human's yes. Wait for them."
+     - "3. When they're back, collect everything they changed in that folder since its first commit, new files included, without changing the folder, and their own account. Ask three short questions: what they asked Claude Code to do, what went wrong or surprised them, and what they would do differently. Keep their answers verbatim; they are the human's words."
+     - "5. Don't commit the human's solution to the lab: it is published, and a later agent under test could find it. Record the exercise's name and the grade's counts in the session log."
+     - In item 4, name the command the Evaluator runs: `make grade NAME=<nn-slug>`.
+  6. **`.claude/agents/planner.md`, "Choose", session type.** Add: "Until Stage 1 is done, choose an exercise session whenever an exercise the human hasn't done is ready, unless an open question comes first."
+  7. **`.claude/agents/reporter.md`.** Add the 3,000-word aim from change 3, next to its rules for writing a section.
+- **Why and evidence:** Changes 1 to 4, 6 and 7 carry the decision into the files the agents read; without them the Planner would keep choosing build sessions. Change 5 fixes a mismatch that would break the first exercise session: step 3b says "in a separate session in `practice/`, on this branch", while the decision of 2026-12-20 moved exercises outside the lab.
+- **Relation to other proposals:** approving this accepts the direction of "A portable Claude Code kit" (2026-12-20). Its design is still settled when Stage 2 starts.
+- **Status:** open
+
 ## Task log
 
 <!-- One entry per task the Planner selected:

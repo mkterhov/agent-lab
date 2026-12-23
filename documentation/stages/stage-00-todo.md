@@ -29,7 +29,7 @@ Evidence:
 - [x] `make grade NAME=<nn-slug>` runs hidden tests on a copy of the exercise folder (tests)
   - Built in 896f33d and f701b0f (42 grade tests, 5 of 5 mutants killed), wired in b7414c8. Checked 2026-12-21 on `01-vague-bug` (029ce3a): start state "not passed, 3 of 6" (make exit 2, grader exit 1); with the reference patch "passed, 6 of 6"; a sorted listing of every file with sha256 (148 lines, `.git` included) identical before and after each of three grades; the Evaluator's own differently placed fix also passed 6 of 6; nothing collected under `evals/`; `make check` 192 passed (`reproduced-here`).
 - [x] **Human task:** approve `evals/graders/practice/exercise-settings.json`, the settings template for exercise folders (approved in principle 2026-12-21; draft approved by the human and written verbatim on `session/2026-12-21-exercise-settings`, 2026-12-21)
-- [ ] A session started in an exercise folder can't read the lab (canary check, recorded in the session log)
+- [ ] **Human task, next:** a session started in an exercise folder can't read the lab (canary check, recorded in the session log)
 
 Evidence:
 
@@ -44,12 +44,13 @@ Evidence:
   - Brief, `start` file and index row 7173857, key written unread with the human's approval 5c4b771, first real grade (no commit) in the 2026-12-22 Task log entries: start "not passed, 0 of 17", reference patch "passed, 17 of 17" (`reproduced-here`, the Evaluator's re-runs). Not yet done by the human.
 - [x] Exercise 03: a refactor with a trap (checking output). Brief, starting state and answer key.
   - Brief, `start` file and index row bb6fc83, key written unread with the human's approval 584acb9, first real grade (no commit) in the 2026-12-23 Task log entries: start "not passed, 5 of 15", reference patch "passed, 15 of 15", the trap patch passes the 70 practice tests but "not passed, 12 of 15" (`reproduced-here`, the Evaluator's re-runs). Not yet done by the human.
-- [ ] **Human task:** approve the answer keys under `evals/datasets/practice/` (protected)
+- [ ] **Human task:** approve the answer keys under `evals/datasets/practice/` (protected). Review each key after doing its exercise, so reading it doesn't spoil it
 
 ## Front matter
 
 - [x] Section "How to read this book": the pieces, the callouts, homework, and how `/ask` and `/note` feed back in
 - [x] Section "How a session works": the roles, the three kinds of session, and why the agent that reads the web never touches code
+- [ ] "The practice project" is cut to at most 3,000 words (`wc -w`), keeping what a reader needs to start, grade and understand an exercise; the build history moves out and stays linked in the session logs. Runs after exercise 01, so the cut follows what the human actually needed
 
 Evidence (session 2026-12-20, branch `day/2026-12-20`; counts are the Evaluators' reports, not re-run by the Reporter):
 
