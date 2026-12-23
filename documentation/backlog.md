@@ -355,6 +355,18 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** The rule asks for the before and after of what the human did, and "The explanation" asks for real code from the diff. The accepted decision [Exercises run outside the lab](decisions/2026-12-20-exercises-run-outside-the-lab.md), point 5, says public text never names a planted bug. The first exercise session meets both at once. For this session the constraint is in the plan (Task log, 2026-12-24), so nothing is blocked.
 - **Status:** approved by the human in session (2026-12-24); applied to `.claude/agents/reporter.md` on `session/2026-12-24-why-a-vague-request-goes-wrong`.
 
+### 2026-12-24: Use the framework on a real project: improvements to the shipment app
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **What:** Expand and improve the human's shipment app, a separate project of theirs, and do that work with the lab's framework (the Claude Code kit and `lab-harness`). The app becomes the "project outside the lab" that Stage 4 needs. Suggested shape, drafted by the orchestrator and open to change:
+  1. **The human picks the improvements.** A short list, ordered by what is useful in the app, not by what suits the framework.
+  2. **First improvement without the framework (possible in Stage 1 or 2).** One small improvement with plain Claude Code, using what Piece I teaches: a prepared request, a plan, and a test that fails without the change. Record what was asked, corrections needed, time and tokens. This is a reference point, not a controlled comparison, because the next improvement is a different task.
+  3. **Then with the framework (Stage 4).** Install the kit from the skills repo at a known version and use it for one improvement; run the diff reviewer on that change once it exists (Stage 3).
+  4. **Bring back what was learned.** Anything the framework got wrong or lacked becomes a backlog item here. A piece moves into the kit only when the app needs it too (the second-user rule).
+- **Rules it would keep:** the app's code, data and settings stay in its own repository, and lab sections describe the technique, not the app's private details. Work happens on branches there, and the human approves each merge. The framework holds nothing specific to the app. The practice project stays the place for planted exercises and the benchmark, because a real project has no answer key.
+- **Why and evidence:** Stage 4 asks for the reviewer and the kit to be used in a project outside the lab, and Stage 5 for Framework 1.0 to be in use in one of the human's projects; neither names a project yet ([roadmap](roadmap/implementation-roadmap.md)). A real app also tests what a small practice app can't: exercise 01 showed a vague request working where the ticket was in the folder and the codebase was small (session of 2026-12-24, one run). Risk: starting early pulls attention from Stage 1, so only step 2 could run before Stage 4, and only if the human wants it.
+- **For the human to decide:** which improvements, and whether step 2 happens now or everything waits for Stage 4. Approving this means adding the shipment app to Stage 4's criteria in the roadmap.
+- **Status:** open
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
