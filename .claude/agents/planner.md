@@ -20,6 +20,7 @@ One session writes one book section. Your job is to choose that section and the 
 - **The session type:**
   - **build**, when agents must build something first;
   - **exercise** (Piece I), when the human practises Claude Code on a planted exercise. Name the exercise in `practice/exercises/` and the one Claude Code skill it practises. If the exercise doesn't exist yet, make building it a build task instead.
+  - Until Stage 1 is done, choose an exercise session whenever an exercise the human hasn't done is ready, unless an open question comes first.
 - **At most 3 tasks**, each finishable and checkable in one sitting:
   - **Task:** one sentence.
   - **Why now:** the question, note, outline entry, TODO item or briefing item it comes from.
