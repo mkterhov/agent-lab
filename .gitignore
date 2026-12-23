@@ -9,3 +9,6 @@ evals/runs/
 /site/
 /_site/
 practice/*.db
+
+# JetBrains editor settings
+.idea/
