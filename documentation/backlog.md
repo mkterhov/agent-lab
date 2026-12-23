@@ -353,7 +353,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** planner
 - **What:** In `.claude/agents/reporter.md`, "Exercise sessions", after "Show the before and after", add: "Show the requests, the steps and the technique, never the planted bug's cause, location or fix, in code or in a quote: the book is published. If the human's words name it, leave that part out and say so; don't reword it."
 - **Why and evidence:** The rule asks for the before and after of what the human did, and "The explanation" asks for real code from the diff. The accepted decision [Exercises run outside the lab](decisions/2026-12-20-exercises-run-outside-the-lab.md), point 5, says public text never names a planted bug. The first exercise session meets both at once. For this session the constraint is in the plan (Task log, 2026-12-24), so nothing is blocked.
-- **Status:** open
+- **Status:** approved by the human in session (2026-12-24); applied to `.claude/agents/reporter.md` on `session/2026-12-24-why-a-vague-request-goes-wrong`.
 
 ## Task log
 

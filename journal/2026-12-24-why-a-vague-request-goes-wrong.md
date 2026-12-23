@@ -37,7 +37,7 @@ The instructions for the second run changed midway and handed you a template to 
 ## Waiting for you
 
 - **The merge** of `session/2026-12-24-why-a-vague-request-goes-wrong`.
-- **Proposal** (open, in `documentation/backlog.md`): "The Reporter's exercise rule should repeat 'never name the planted bug'" (2026-12-24).
+- Nothing on the proposal "The Reporter's exercise rule should repeat 'never name the planted bug'" (2026-12-24): you approved it in this session, and it is applied to `.claude/agents/reporter.md`.
 - **Still open:** "A failed `make grade` should not print the hidden tests' assertions by default" (2026-12-21). Neither run failed, so there is no new evidence for it.
 - **Review exercise 01's answer key** now that both runs are done. This is part of the open Stage 0 item on approving the keys.
 - **Unblocked, for a later session:** cutting "The practice project" section to 3,000 words.
