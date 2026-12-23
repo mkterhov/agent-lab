@@ -10,7 +10,7 @@ It has three products:
 
 1. **The book** (`book/`, rendered to `site/`, published on GitHub Pages): study notes the human comes back to, organized into pieces, chapters and sections, in the style of *Operating Systems: Three Easy Pieces*.
 2. **The practice project** (`practice/`): a small, realistic app with planted exercises (features, bugs, refactors, traps where AI tools tend to go wrong). The human practices Claude Code on it, and the dev agents are tested against it. It is not one of the human's real projects.
-3. **The framework** (`packages/`): what the human carries into other projects, and the lab's final product. It has two parts: `lab-harness`, reusable agent fundamentals with the dev agents built on them (a diff reviewer first), and, from Stage 2, a Claude Code kit of skills, subagents, hooks and settings. Versions are compared on benchmark tasks, and only the human releases one. The human will use these in other projects, so they are held to a higher bar than the rest of the repo.
+3. **The framework**: what the human takes to other projects, and the lab's final product. It has two parts: the **harness** (`packages/harness`, `lab_harness`), reusable agent fundamentals in Python and the dev agents built on them (a diff reviewer first); and the **skills repo** (`my-skills`, a separate private repo, from Stage 2), a list of the skills the human has approved, their own and reviewed public ones, from which each project installs what it needs. Its first entry is the **Claude Code kit**, a plugin with the skills, subagents and hooks the human uses in their own Claude Code sessions. Versions are compared on benchmark tasks, and only the human releases one. Both are held to a higher bar than the rest of the repo.
 
 | Piece | About | Who does the work |
 |---|---|---|
@@ -89,7 +89,7 @@ An agent that wants one of these changed writes a **proposal** in `documentation
 - Every section follows the same pattern:
   1. **The question** it answers, for example "Why have evals?"
   2. **Where it fits** in the outline, and what it builds on.
-  3. **The explanation**, from first principles, built from real code and real sessions. Keep technical terms, and pair each with a plain explanation the first time it appears. New terms go into `book/glossary.md`.
+  3. **The explanation**, from first principles, built from real code and real sessions. Keep technical terms, and pair each with a plain explanation the first time it appears. For an agent term, add the closest software engineering analogy, and say where it breaks if it could mislead; leave it out when none fits. New terms go into `book/glossary.md`, with the analogy when there is one.
   4. **Callouts** where they help, as blockquotes: `> [!note]`, `> [!watch-out]`, `> [!inside-claude-code]` (how the real tool handles the same problem), `> [!question]` (a question point the text answers), and `> [!your-note]` (the human's own words, added only through `/note`).
   5. **Homework**: commands or steps to run, what to watch for (labelled expected), then one way to break it on purpose. No paid API calls without saying the cost.
   6. **Check yourself**: two or three questions.
