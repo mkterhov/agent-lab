@@ -1,0 +1,66 @@
+diff --git a/splitter/store.py b/splitter/store.py
+index fabb150..2209fa3 100644
+--- a/splitter/store.py
++++ b/splitter/store.py
+@@ -71,11 +71,23 @@ class Store:
+         return [name for (name,) in rows]
+ 
+     def add_expense(self, group: str, expense: Expense) -> None:
++        self.add_expenses(group, [expense])
++
++    def add_expenses(self, group: str, expenses: list[Expense]) -> None:
++        """Add the expenses in order, all of them or none of them."""
+         group_id = self._group_id(group)
+         ids = self._member_ids(group_id)
++        for expense in expenses:  # check the whole batch before writing any of it
++            self._check_members(group, expense, ids)
++        for expense in expenses:
++            self._insert_expense(group_id, expense, ids)
++
++    def _check_members(self, group: str, expense: Expense, ids: dict[str, int]) -> None:
+         for name in [expense.paid_by, *expense.shares]:
+             if name not in ids:
+                 raise KeyError(f"no member named {name!r} in group {group!r}")
++
++    def _insert_expense(self, group_id: int, expense: Expense, ids: dict[str, int]) -> None:
+         with self.conn:  # one transaction: the expense and all its shares, or nothing
+             cursor = self.conn.execute(
+                 "INSERT INTO expenses (group_id, description, amount_cents, paid_by)"
+diff --git a/tests/test_store.py b/tests/test_store.py
+index 7785c49..2c96f87 100644
+--- a/tests/test_store.py
++++ b/tests/test_store.py
+@@ -49,3 +49,33 @@ def test_expense_for_a_non_member_is_rejected_and_nothing_is_saved(store):
+     with pytest.raises(KeyError):
+         store.add_expense("trip", Expense.split_evenly("taxi", 500, "ann", ["ann", "zed"]))
+     assert store.expenses("trip") == []
++
++
++def test_add_expenses_saves_a_batch_in_order(store):
++    store.create_group("trip")
++    for name in ["ann", "bob"]:
++        store.add_member("trip", name)
++    batch = [
++        Expense.split_evenly("dinner", 1000, "ann", ["ann", "bob"]),
++        Expense.split_evenly("taxi", 300, "bob", ["bob"]),
++    ]
++    store.add_expenses("trip", batch)
++    assert store.expenses("trip") == batch
++
++
++def test_add_expenses_with_a_non_member_saves_nothing(store):
++    store.create_group("trip")
++    store.add_member("trip", "ann")
++    batch = [
++        Expense.split_evenly("dinner", 1000, "ann", ["ann"]),
++        Expense.split_evenly("taxi", 500, "ann", ["ann", "zed"]),
++    ]
++    with pytest.raises(KeyError, match="zed"):
++        store.add_expenses("trip", batch)
++    assert store.expenses("trip") == []
++
++
++def test_add_expenses_with_an_empty_list_saves_nothing(store):
++    store.create_group("trip")
++    store.add_expenses("trip", [])
++    assert store.expenses("trip") == []
