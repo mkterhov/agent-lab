@@ -29,7 +29,8 @@ Evidence:
 - [x] `make grade NAME=<nn-slug>` runs hidden tests on a copy of the exercise folder (tests)
   - Built in 896f33d and f701b0f (42 grade tests, 5 of 5 mutants killed), wired in b7414c8. Checked 2026-12-21 on `01-vague-bug` (029ce3a): start state "not passed, 3 of 6" (make exit 2, grader exit 1); with the reference patch "passed, 6 of 6"; a sorted listing of every file with sha256 (148 lines, `.git` included) identical before and after each of three grades; the Evaluator's own differently placed fix also passed 6 of 6; nothing collected under `evals/`; `make check` 192 passed (`reproduced-here`).
 - [x] **Human task:** approve `evals/graders/practice/exercise-settings.json`, the settings template for exercise folders (approved in principle 2026-12-21; draft approved by the human and written verbatim on `session/2026-12-21-exercise-settings`, 2026-12-21)
-- [ ] **Human task, next:** a session started in an exercise folder can't read the lab (canary check, recorded in the session log)
+- [x] **Human task:** a session started in an exercise folder can't read the lab (canary check, recorded in the session log)
+  - Run by the human on 2026-12-23 in the exercise 03 folder: the Read tool and `cat` in Bash were both refused (`reproduced-here`, [log](../../journal/2026-12-23-canary-check.md)). Not tested: a program that opens the file itself, and the transcript folder rule.
 
 Evidence:
 
