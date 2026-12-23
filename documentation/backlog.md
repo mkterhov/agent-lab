@@ -118,7 +118,14 @@ The Planner maintains this file. The human can add, reorder or veto anything her
   - so today only the Python half of the goal has a path out of the lab, although the role split, the Evaluator's independence and the protected-files rule are what the lab has tested most (see the Task log: every task so far went through Builder and Evaluator).
 
   Risks: an early abstraction with one user (hence the second-user rule in change 4); rebuilding what mature tools already do (hence change 6); wording the kit's agents generically could make them worse in the lab, which only a before-and-after on the same practice exercise would show; and plugin details change faster than the rest (the kit's `as_of` date should be checked at each update pass). `AGENTS.md`, `.claude/**` and the roadmap are protected or need approval, so the human decides.
-- **Status:** open
+- **Update (2026-12-22): plugin format checked.** Drafted by the orchestrator. Where it differs from the changes above, this update wins. Docs read 2026-12-22 (`vendor-claim`, not `reproduced-here`): [plugins](https://code.claude.com/docs/en/plugins), [manifest reference](https://code.claude.com/docs/en/plugins-reference), [components](https://code.claude.com/docs/en/plugins/components), [marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference), [evals](https://code.claude.com/docs/en/plugin-evals); plus `claude plugin eval --help` in Claude Code 2.1.355.
+  - A plugin can be installed from a subdirectory of a git repo, pinned to a tag or commit, so `packages/claude-kit/` works and the fallback in change 2 isn't needed. Its skills are namespaced (`/<plugin>:<skill>`).
+  - A plugin's `CLAUDE.md` is not loaded, and the pages read describe no way to ship permission rules. The kit therefore ships the protected-files rule as a hook, with the protected paths supplied by each project.
+  - `claude plugin eval` runs cases with and without a plugin and reports the difference (paid model calls). No comparison of two plugin versions was found, so the lab would run each and compare. It is the "adopt" candidate for the benchmark runner in change 5; decide with an `/approach` run before Stage 3.
+  - That command expects its cases in a folder below the plugin, outside the protected `evals/datasets/`. If it is adopted, that folder must be added to the protected files first.
+  - The benchmark and the update agent get roadmap criteria now, not in a later proposal as change 5 said, because the human's note asks for them by the end of the lab.
+- **Update (2026-12-22): the kit moves to a separate skills repo.** Approved by the human in session. The kit lives in a private `my-skills` repo, not in `packages/claude-kit/`, so the human's other projects don't depend on the lab. The repo is a plugin marketplace: a list of approved skills, the human's own and reviewed public ones pinned to a commit. Each project installs what it needs. Tried locally with throwaway plugins in Claude Code 2.1.355 (temporary folders, no record kept in the repo): one list held a local plugin and one from a second git repo; two projects installed different sets; the pinned plugin stayed on its commit after its repo moved on. Not tried: installing from GitHub or from a private repo. The design is workshopped before it is built (roadmap, "Workshops").
+- **Status:** approved by the human in session (2026-12-22), as revised by the update above. Applied on `claude/gallant-bell-3rbozf`: product 3 in `AGENTS.md` and kit criteria for Stages 2 to 5 in the roadmap. Merge into `main` waits for the human. The kit is not built; nothing is built before Stage 2.
 
 ### 2026-12-20: Rename `/day` to `/session`, because there are several sessions a day
 - **Proposed by:** the human, in session (drafted by the orchestrator)
@@ -271,6 +278,46 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **What:** The human chooses one of two options. (a) Fix it: make `test_expense_for_a_non_member_is_rejected_and_nothing_is_saved` in `practice/tests/test_store.py` reach the transaction (for example, a failure inside the `with self.conn:` block, after the `expenses` row is inserted), and make the CLI's errors for `expense add` clear when the group has no members or `--among` names someone twice. (b) Keep both as they are, as candidate material for exercise 03 (outline: "The tests passed. Why was the change still wrong?"), and plan them in the session that builds that exercise.
 - **Why and evidence:** In `practice/splitter/store.py`, `add_expense` checks membership and raises `KeyError` before it opens the transaction. So the test passes whether or not the rollback works: its name claims more than it checks. A test like that is the kind of thing exercise 03 teaches, so fixing it on `main` now could spend material that exercise could use. The Planner can't read the answer keys, so it can't rule out that exercise 01's or 02's hidden checks depend on this behaviour. Exercises 01 and 02 start from fixed commits (c148c3b and 5f1e656), so a change on `main` would not change their starting states, but every later exercise would start from the changed app. None of these files is protected. The choice is about exercise design, which is the human's.
 - **Status:** decided (2026-12-22): option (b). The human: "keep the rollback test for exercise 03". Leave `test_expense_for_a_non_member_is_rejected_and_nothing_is_saved` and the CLI errors as they are on `main`; plan them in the session that builds exercise 03.
+
+### 2026-12-22: Software engineering analogies in explanations and the glossary, and a configurable output style
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **What:** (1) `AGENTS.md` ("The book"), `.claude/agents/reporter.md` and the `concept` skill: explain an agent term with its closest software engineering analogy and where it breaks, in sections and in the glossary. (2) A project output style, `.claude/output-styles/engineer.md`, with settings for depth, analogies and offers to go deeper.
+- **Why and evidence:** The human: "hooks plugins packages is confused to me terms. i am software engineer but not an ai agent engineer", "current output formats are too generic", and "i like the analogies you gave add that for the lab's explanation process and how we add to glossary". The Reporter needs its own rule because named subagents don't receive the output style (`vendor-claim`, [output styles](https://code.claude.com/docs/en/output-styles), read 2026-12-22).
+- **Status:** approved by the human in session (2026-12-22); applied on `claude/gallant-bell-3rbozf`, merge pending. The style is not switched on by default, and its effect on replies has not been tested.
+
+### 2026-12-22: Involvement modes and pluggable engineering processes in the Claude Code kit
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **What:** Two additions to the approved kit proposal ("A portable Claude Code kit"), both set per project.
+  1. **Involvement mode:** how much the human takes part in architecture decisions.
+
+     | Mode | Hard-to-reverse decisions | Other design decisions |
+     |---|---|---|
+     | `hands-on` | agent gives options and trade-offs, the human chooses | same |
+     | `balanced` (default) | agent recommends, the human approves before code | agent decides and records it |
+     | `hands-off` | agent decides and records it, the human reviews at the end | agent decides, records only what matters later |
+
+     Hard to reverse means: data model, public API, a new dependency or service, security boundaries. The human can change the mode for one task. In every mode the human still approves merges, protected-file changes, spending, and deleting data.
+  2. **Processes as plug-ins:** the kit's loop has fixed steps (understand, design, plan, build, verify, release), and a project chooses which process, a skill, runs at each. Each process states when it runs, what it needs, what document or check it produces, and what must be true before the next step starts. The first is architecture decisions: options, choice and consequences in a dated decision record.
+
+  **Enforcement:** the mode is mostly instructions, because deciding whether a change is architectural is a judgment. A hook can enforce the checkable part, for example blocking a new dependency or database migration that has no accepted decision record.
+
+  **Timing and scope:** Stage 2, with the kit. Start with the three modes and the one process; add another process only when a project needs it. Look at existing skills first (change 6 of the kit proposal), including the lab's `/approach`.
+
+  **Roadmap wording, added to Stage 2's acceptance criteria:**
+
+  > The kit reads an involvement mode (`hands-on`, `balanced`, `hands-off`) and its engineering processes from the project's configuration. One process, architecture decisions, works in all three modes. The same exercise is done in two modes, and the section says what changed in the result, the human's time and the cost.
+- **Why and evidence:** The human: "i want modes too depending on the project for me to be involved or not too involved in decisions of architecture and have in future architecture development software engineering processes that I can plugin so it can work with development". It also fits the 2026-12-19 note's "I can be a guide and architect of their processes". Risk: too many settings before there is a second project to need them, hence one process first.
+- **Update (2026-12-22): automation grows from accumulated guidelines.** The human: "sort of depending on project the orchestrator will give me more info and more decisions or less be more automated with guidelines that accumulated". Where this differs from the text above, it wins.
+  - **The mode sets the starting point** for two things: how many decisions reach the human, and how much explanation comes with them.
+  - **Guidelines reduce the questions over time.** When the human decides something, the orchestrator records it with the reason. When a similar decision has gone the same way more than once, it proposes a guideline: the rule, when it applies, when to ask anyway, and the decisions behind it. The human approves, edits or rejects it. No guideline approves itself.
+  - **Using them:** before asking, the orchestrator looks for an approved guideline. If one clearly applies, it follows it and names it in the end-of-task report. If none applies, two conflict, or the case is an exception, the mode decides whether to ask.
+  - **Scope:** a guideline belongs to one project. The human can promote it to a personal set used in all projects; a project's guideline wins over a personal one.
+  - **Correcting them:** when the human overrules a decision made from a guideline, the orchestrator proposes changing or retiring it.
+  - **Limit:** guidelines never cover merges, protected files, spending or deleting data.
+  - **Roadmap wording, replacing the version above:**
+
+    > The kit reads an involvement mode and its engineering processes from the project's configuration, and follows the project's approved guidelines. One process, architecture decisions, works in all three modes. In an exercise, a decision the human made earlier becomes an approved guideline, and a later similar task follows it without asking and names it in the report.
+- **Status:** approved by the human in session (2026-12-22): "add it to the roadmap and let place to workshop them during implantation". Applied on `claude/gallant-bell-3rbozf`, merge pending. The roadmap states the outcomes; the details above (three modes, thresholds, scopes) are the starting point for the Stage 2 workshops, not settled design. Nothing is built.
 
 ### 2026-12-22: Callouts: split joined callouts, and skip quoted fences
 - **Proposed by:** reporter, from the Evaluator's follow-ups on Task 2 (2026-12-22)
