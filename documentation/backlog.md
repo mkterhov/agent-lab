@@ -469,6 +469,28 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Where it could fit:** Stage 2, with the kit.
 - **Status:** open
 
+### 2026-12-24: A one-time setup step in the kit that writes the project's own files
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **The human's words:** "the lab can over the top, i want to make sure kit is good. let's make 1 and 2 be part of like SETUP. md of the kit that goes about and sets up local project files like the security and verify to start with. and then removes the setup md after or something like that" (1 is a verify skill per project, 2 is principle files, security first)
+- **What:** the human runs setup once in a project. It reads the project, asks only what it can't find out, shows the files it wants to write, and writes them after a yes. It starts with two:
+  1. **A verify skill** (`.claude/skills/verify/SKILL.md`): how to start this app, use it as a user would, and what a correct result looks like. Setup runs it once before finishing; if it can't run, setup says so.
+  2. **Security principles:** at most a page. What data is sensitive, what must never happen, which outside content is untrusted, and what needs the human's approval.
+- **How it gets out of the way (orchestrator's suggestion):** a skill in the kit, `/kit:setup`, marked `disable-model-invocation: true`, in place of a `SETUP.md` that deletes itself. It costs no context until called, leaves nothing in the project to remove, and can be run again after a kit update. The files it wrote belong to the project and stay if the kit is uninstalled.
+- **Rules:** never overwrite an existing file, propose a diff; every generated line is specific to this project, or it is left out; running setup twice with nothing changed writes nothing.
+- **Making the files count:** a principles file isn't loaded by itself, so setup proposes one line in the project's `CLAUDE.md` or `AGENTS.md` that points to it, and the kit's reviewer checks diffs against it. The kit's build loop calls verify explicitly. Rules that must always hold go in the project's deny rules or a hook, which setup proposes separately, because the principles file is only an instruction.
+- **Why and evidence:**
+  - Boris Cherny (Claude Code's creator) recommends a verify skill, and says he is trying product, design and security principle files in repos (`vendor-claim`, [thread](https://x.com/bcherny/status/2135821781680509089), 2026-12-23; read through search extracts, not the original posts).
+  - A skill with that flag stays out of context until invoked (`vendor-claim`, [docs](https://code.claude.com/docs/en/skills), search extract, 2026-12-24).
+  - Since 2.1.215 Claude no longer runs `/verify` on its own (`vendor-claim`, [changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md), read 2026-12-24).
+  - Whether either file improves results is not measured here.
+- **To decide:**
+  - Whether setup calls the built-in `/run-skill-generator`, which teaches `/run` and `/verify` how to launch a project, or writes the verify skill itself. Try the built-in on the practice app first (adopt before build).
+  - The security file's name. GitHub shows `docs/SECURITY.md` as the repo's public vulnerability-reporting policy ([docs](https://docs.github.com/en/code-security/getting-started/adding-a-security-policy-to-your-repository), search extract, 2026-12-24). Suggested: `docs/security-principles.md`.
+- **Done when:** on the practice app, setup writes both files; verify passes on the healthy app and fails on one broken on purpose; a second run changes nothing; an existing file is not overwritten.
+- **Relation to other proposals:** "A short starter rules file for new projects" could become setup's third file, and "Treat outside files and messages as untrusted in every project" supplies part of the security file. Neither is approved by this one.
+- **Where it could fit:** Stage 2, with kit 0.1, after its workshop.
+- **Status:** approved by the human in session (2026-12-24) for kit 0.1: "yes, approve it with /kit:setup", so a skill and not a self-deleting `SETUP.md`. The two points under "To decide" stay open for the Stage 2 workshop. Nothing is built, and the roadmap is unchanged.
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
