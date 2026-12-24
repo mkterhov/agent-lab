@@ -393,6 +393,20 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **For the human to decide:** whether this joins the Stage 2 workshops, and which project it is tried on.
 - **Status:** open
 
+### 2026-12-24: Record tokens, price and task size for each run now, and start benchmark runs automatically
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **The human's words:** "would be also useful to later use token usage and price per task and tasks size of a set of tasks per setup so we can after update use benchmarks. i am wondering if that would be useful something like auto start sessions on predefined tasks and have the setup used with predefined prompts on predefined project requests and examples so we can validate against older results"
+- **Already in the [roadmap](roadmap/implementation-roadmap.md):** a protected benchmark with several runs per task, reporting correctness, tokens and cost (Stage 3); one command that compares a candidate version with the previous one (Stage 5).
+- **What this adds:**
+  1. **Task size.** Each benchmark task has a size (small, medium or big, with a written rule), and results are reported per size. A setup can help on big tasks and only add cost on small ones.
+  2. **Fixed inputs.** Each task fixes the starting project, the prompt and the check. Each result records the setup version, the model and the Claude Code version, so an old result can be compared with a new one.
+  3. **Automatic start.** One command creates a fresh folder per run, starts the session with the fixed prompt, grades it and saves the numbers. It says the expected cost and asks first.
+  4. **Start recording now.** Until then, each exercise's session log records model, calls, tokens and the grade. These are examples, not benchmark results: the human's prompts and choices differ each time.
+- **Open points:** an automatic run has nobody to approve edits, so it needs an isolated folder and fixed permissions. The folder should read like an ordinary project (see "Exercise folders shouldn't tell the agent it is in an exercise"). Price needs a dated price list.
+- **First numbers** (`reproduced-here`, one run each, from the local transcripts, `claude-opus-5-6`): exercise 01 as graded runs and one uncounted try, 6 to 10 calls and 3,006 to 4,118 output tokens; exercise 02, 10 calls, 13,708 output, 63,993 cache write and 657,306 cache read tokens.
+- **For the human to decide:** whether to add points 1 to 3 to the Stage 3 and Stage 5 criteria, and whether session logs record point 4 from now on.
+- **Status:** open
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
