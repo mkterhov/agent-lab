@@ -489,7 +489,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Done when:** on the practice app, setup writes both files; verify passes on the healthy app and fails on one broken on purpose; a second run changes nothing; an existing file is not overwritten.
 - **Relation to other proposals:** "A short starter rules file for new projects" could become setup's third file, and "Treat outside files and messages as untrusted in every project" supplies part of the security file. Neither is approved by this one.
 - **Where it could fit:** Stage 2, with kit 0.1, after its workshop.
-- **Status:** approved by the human in session (2026-12-24) for kit 0.1: "yes, approve it with /kit:setup", so a skill and not a self-deleting `SETUP.md`. The two points under "To decide" stay open for the Stage 2 workshop. Nothing is built, and the roadmap is unchanged.
+- **Status:** approved by the human in session (2026-12-24) for kit 0.1: "yes, approve it with /kit:setup", so a skill and not a self-deleting `SETUP.md`. The two points under "To decide" stay open for the Stage 2 workshop. Nothing is built. The criterion was added to Stage 2 of the roadmap the same day, with the human's approval.
 
 ## Task log
 
