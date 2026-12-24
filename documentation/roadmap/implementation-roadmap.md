@@ -45,6 +45,7 @@ Acceptance:
 - The kit and skills repo design is workshopped with the human before it is built (see "Workshops" below).
 - A private `my-skills` repo exists, separate from the lab and created with the human's approval. It holds the list of approved skills (a Claude Code plugin marketplace) with its first two entries: `kit` and `arch-decisions`.
 - Kit 0.1 is a plugin holding only what both the lab and the practice project use. It has a README, a changelog, and a test that fails on lab-specific paths or names. The practice project installs it from the list and uses it for one exercise.
+- `/kit:setup` writes a verify skill and a security principles file for the practice project. Verify passes on the healthy app and fails on one broken on purpose, a second run changes nothing, and existing files are never overwritten.
 - The kit supports involvement modes per project, and guidelines that build up from the human's decisions and apply only once the human approves them. One exercise shows an approved guideline being followed without asking, and named in the report.
 - The kit suggests skills from the approved list for a project, and installs one only after the human says yes.
 
