@@ -375,6 +375,24 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Done by hand for exercise 02:** its folder was changed this way on 2026-12-24, before any Claude Code session started in it. Exercise 03's folder still has the old wording.
 - **Status:** the human asked for a proposal or the change itself (2026-12-24). Recorded as a proposal so the exercise isn't held up; suggested for the next build session, before exercise 03.
 
+### 2026-12-24: A feature pipeline that sizes the work, splits it by layer, reviews it and tests it
+- **Proposed by:** the human, in session (drafted by the orchestrator)
+- **The human's words:** "would be interesting to have a way for it to determine complexity and to split out to layers itself if it is a big feature and let something like frontend specific agent handle frontend backend backend than have a code reviewer agents review the final code and send it back to respective agent. later have a qa or tester agent that can create integration api tests, and create a plan for a qa agent i can run after we deploy to test env so it can check on ui make a new report and we can pick up fixes if needed."
+- **What:** a workflow for the Claude Code kit, in five parts:
+  1. **Size the feature.** Small: one agent plans and builds it. Big: split it by layer.
+  2. **Build by layer.** A frontend agent and a backend agent each build their own part.
+  3. **Review and send back.** Reviewer agents read the final code and return each finding to the agent that owns that layer.
+  4. **Integration tests.** A tester agent writes the API tests and a test plan for the deployed app.
+  5. **Check the deployed app.** The human starts a QA agent after a deploy to the test environment. It follows the plan in the UI and writes a report, from which the human picks the fixes.
+- **Orchestrator's suggestions, open to change:**
+  - Agree the API between the layers before the agents split up, or each will guess it.
+  - Limit the review rounds, then ask the human. The lab's own sessions allow one revision.
+  - Build one part at a time, starting with sizing and review, which help even with a single agent.
+- **Where it could fit:** subagents and the kit are Stage 2, the diff reviewer is Stage 3, a project outside the lab is Stage 4, and the comparison of one agent with several is Stage 6 ([roadmap](roadmap/implementation-roadmap.md)). The practice app is a command line with no frontend, API or deployment, so parts 2, 4 and 5 need a real project. The shipment app is a candidate if it has those layers (not checked).
+- **Evidence so far:** none for the layer split. Under `AGENTS.md`, a multi-agent design stays only if it beats a single agent on the eval, so the same feature has to be built both ways.
+- **For the human to decide:** whether this joins the Stage 2 workshops, and which project it is tried on.
+- **Status:** open
+
 ## Task log
 
 <!-- One entry per task the Planner selected:
