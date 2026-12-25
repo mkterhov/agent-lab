@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-25
 - **Status:** proposed. The human approved the plan in the project chat (2026-12-25: "Build it as planned"); this record and the protected-file edits that go with it wait for their merge.
-- **Source:** the human's messages of 2026-12-25: "i want to accelerate the kit development and do a review of what we have in todo". The project it is tested on is open (the human, later the same day).
+- **Source:** the human's messages of 2026-12-25: "i want to accelerate the kit development and do a review of what we have in todo". The project it is tested on is not chosen yet.
 - **Changes:** [The framework is the destination](2026-12-23-the-framework-is-the-destination.md), sections 2 and 3. The goal, the book, the role split, protected files and the evidence rules stay.
 
 ## Context
