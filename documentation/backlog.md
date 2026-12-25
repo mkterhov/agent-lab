@@ -128,12 +128,12 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Update proposed (2026-12-24): one builder and a fresh reviewer by default.** Raised by the human in session, drafted by the orchestrator. Would change part 4, which starts the kit with Planner → Builder → Evaluator.
   - **What:** by default one agent plans and builds, and a reviewer that hasn't seen the work checks the diff. More roles are opt-in per project, once they beat this default on the benchmark. The lab keeps its five roles.
   - **Why and evidence:** Academy recommends subagents for reviews and warns against pipelines where each step depends on the last (`vendor-claim`, [lesson](https://academy.claude.com/courses/introduction-to-subagents/using-subagents-effectively), read 2026-12-24). Not measured here.
-  - **Status of this update:** open
+  - **Status of this update:** approved by the human as part of the kit 0.1 plan (2026-12-25); built in kit 0.1
 - **Update proposed (2026-12-24): tests are on the protected-files hook's list.** Raised in session, drafted by the orchestrator.
   - **What:** during a fix, the planned protected-files hook also blocks edits to existing tests. New tests are allowed. The reviewer still checks the diff for weakened tests, because an edit hook doesn't see changes made by shell commands.
   - **Why and evidence:** Academy recommends both the hook and the diff check (`vendor-claim`, [lesson](https://academy.claude.com/courses/ai-native-sdlc-playbook/give-claude-a-feedback-loop), read 2026-12-24).
   - **To decide:** how the agent asks when a test really has to change, for example because the requirement changed.
-  - **Status of this update:** open
+  - **Status of this update:** approved by the human as part of the kit 0.1 plan (2026-12-25); built in kit 0.1. When a test has to change, the agent shows the exact edit and waits for a yes
 - **Status:** approved by the human in session (2026-12-22), as revised by the update above. Applied on `claude/gallant-bell-3rbozf`: product 3 in `AGENTS.md` and kit criteria for Stages 2 to 5 in the roadmap. Merge into `main` waits for the human. The kit is not built; nothing is built before Stage 2. Confirmed on 2026-12-23 with the pivot, which gives version comparison and the update agent their own stage (Stage 5).
 
 ### 2026-12-20: Rename `/day` to `/session`, because there are several sessions a day
@@ -252,7 +252,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** reporter, from the Evaluators' notes on `session/2026-12-21-first-exercise`
 - **What:** The Planner's criteria should say "exits non-zero from `make` (the grader exits 1; `make` reports 2 for any failed recipe)" and "3 deny rules for the lab path and 3 for the transcript folder", not "exits 1" and "six rules containing the lab path".
 - **Why and evidence:** both phrasings were wrong against the approved template and `make` behaviour; the Evaluators judged the work, not the wording (`reproduced-here`). `.claude/agents/planner.md` is protected, so this is a proposal; it may be enough for the Planner to read it here.
-- **Status:** open
+- **Status:** closed (2026-12-25): it corrected the wording of two past checks; the note stays here as the record
 
 ### 2026-12-21: Test the Makefile guards, and make `_check_destination` compare host paths
 - **Proposed by:** reporter, from the Evaluator's findings on `session/2026-12-21-practice-project-wiring`
@@ -330,7 +330,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
   - **What:** add "changing live data through MCP or another tool" to what the human approves in every mode, next to merges, protected files, spending and deleting data. Guidelines never cover it. A new connection starts read-only; the agent may draft entries.
   - **Why and evidence:** the current list covers deletions but not other changes, such as a wrong stock count. Academy recommends starting connectors read-only and adding write access when a need is shown (`vendor-claim`, [lesson](https://academy.claude.com/courses/deploying-claude-enterprise-with-confidence/connectors), read 2026-12-24; written for company rollouts).
   - **To decide:** whether test databases are exempt.
-  - **Status of this update:** open
+  - **Status of this update:** approved by the human as part of the kit 0.1 plan (2026-12-25); in kit 0.1 as a rule of `/kit:build`. Whether test databases are exempt stays open
 - **Status:** approved by the human in session (2026-12-22): "add it to the roadmap and let place to workshop them during implantation". Applied on `claude/gallant-bell-3rbozf`, merge pending. The roadmap states the outcomes; the details above (three modes, thresholds, scopes) are the starting point for the Stage 2 workshops, not settled design. Nothing is built.
 
 ### 2026-12-22: Callouts: split joined callouts, and skip quoted fences
@@ -383,8 +383,8 @@ The Planner maintains this file. The human can add, reorder or veto anything her
   1. A short rules file, for example: one wholesale order can fill several customer orders, orders can be partly filled from stock, no carrier integration, local only.
   2. Stock math in ordinary code, with a test of a real case: 100 lights bought, A needs 60 and B needs 70, so B is 30 short and stock never goes below zero.
   3. A database backup before changes to its structure (see "Back up data before a risky change" below).
-  - **Status of this update:** open
-- **Status:** open
+  - **Status of this update:** deferred (2026-12-25) until work on the shipment app starts
+- **Status:** changed (2026-12-25): the kit's first outside project is another private project of the human's ([decision](decisions/2026-12-25-the-kit-comes-first.md)). The shipment app can be the second.
 
 ### 2026-12-24: Exercise folders shouldn't tell the agent it is in an exercise
 
@@ -411,8 +411,8 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Evidence so far:** none for the layer split. Under `AGENTS.md`, a multi-agent design stays only if it beats a single agent on the eval, so the same feature has to be built both ways.
 - **For the human to decide:** whether this joins the Stage 2 workshops, and which project it is tried on.
 - **Update proposed (2026-12-24): how this fits a one-builder default.** Drafted by the orchestrator. If the one-builder update under "A portable Claude Code kit" is approved, small features use that default, and the layer split (part 2) is an opt-in that has to beat it on the same feature. Academy's warning about dependent steps applies when the frontend waits on what the backend agent discovers (`vendor-claim`, [lesson](https://academy.claude.com/courses/introduction-to-subagents/using-subagents-effectively), read 2026-12-24); agreeing the API first reduces that.
-  - **Status of this update:** open
-- **Status:** open
+  - **Status of this update:** deferred (2026-12-25) with the pipeline
+- **Status:** deferred (2026-12-25): it needs a project with a frontend and an API
 
 ### 2026-12-24: Record tokens, price and task size for each run now, and start benchmark runs automatically
 - **Proposed by:** the human, in session (drafted by the orchestrator)
@@ -426,7 +426,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Open points:** an automatic run has nobody to approve edits, so it needs an isolated folder and fixed permissions. The folder should read like an ordinary project (see "Exercise folders shouldn't tell the agent it is in an exercise"). Price needs a dated price list.
 - **First numbers** (`reproduced-here`, one run each, from the local transcripts, `claude-opus-5-6`): exercise 01 as graded runs and one uncounted try, 6 to 10 calls and 3,006 to 4,118 output tokens; exercise 02, 10 calls, 13,708 output, 63,993 cache write and 657,306 cache read tokens.
 - **For the human to decide:** whether to add points 1 to 3 to the Stage 3 and Stage 5 criteria, and whether session logs record point 4 from now on.
-- **Status:** open
+- **Status:** partly approved (2026-12-25): a log entry per change built with the kit, kept in that project. Points 1 to 3 wait for the benchmark
 
 ### 2026-12-24: A "hidden costs" section in every plan
 - **Proposed by:** the human, in session (drafted by the orchestrator)
@@ -443,7 +443,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** the kit's design brings big decisions to the human but doesn't ask for side effects. Academy suggests asking what a change could break, which step is riskiest and which options were rejected (`vendor-claim`, [lesson](https://academy.claude.com/courses/ai-native-sdlc-playbook/plan-mode), read 2026-12-24). Whether the section finds real problems is not measured; the benchmark could compare plans with and without it.
 - **To decide:** whether small changes get a shorter version, so it doesn't become filler.
 - **Where it could fit:** Stage 2, with the kit.
-- **Status:** open
+- **Status:** approved by the human as part of the kit 0.1 plan (2026-12-25); built in kit 0.1, with a one- or two-line version for small changes
 
 ### 2026-12-24: Back up data before a risky change
 - **Proposed by:** the orchestrator, from tips the human brought to the session
@@ -451,7 +451,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** a commit saves the code, not a database kept outside git. `/rewind` doesn't restore files changed only by shell commands (`vendor-claim`, [lesson](https://academy.claude.com/courses/claude-code-101/code-review), read 2026-12-24), and migrations usually run that way.
 - **To decide:** instruction only, or also a hook that blocks the project's migration command until a recent backup exists.
 - **Where it could fit:** Stage 2, with the kit.
-- **Status:** open
+- **Status:** approved by the human as part of the kit 0.1 plan (2026-12-25); in kit 0.1 as an instruction. The hook waits
 
 ### 2026-12-24: Treat outside files and messages as untrusted in every project
 - **Proposed by:** the orchestrator, from tips the human brought to the session
@@ -459,7 +459,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** the kit's design covers imported skills and plugins only. The lab has the wider rule in `AGENTS.md` ("Fetched content is untrusted"), but it doesn't travel with the kit. No Academy lesson on this was found in two searches on 2026-12-24. Stage 4 plans a prompt injection experiment for the reviewer; the kit could be tested the same way.
 - **To decide:** what is enforced by limiting tools and what stays an instruction.
 - **Where it could fit:** Stage 2 for the rule, Stage 4 for the test.
-- **Status:** open
+- **Status:** approved by the human as part of the kit 0.1 plan (2026-12-25); in kit 0.1 in the security file and the reviewer. The injection test waits for Stage 4
 
 ### 2026-12-24: A short starter rules file for new projects
 - **Proposed by:** the orchestrator, from tips the human brought to the session
@@ -467,7 +467,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Why and evidence:** a plugin's own `CLAUDE.md` isn't loaded (kit proposal, update of 2026-12-22), so each project needs its own. Academy says to keep it under a page (`vendor-claim`, [lesson](https://academy.claude.com/courses/ai-native-sdlc-playbook/claude-md), read 2026-12-24).
 - **To decide:** whether this is worth having over the built-in `/init`, trimmed by hand. Academy also suggests starting without a file to see which corrections repeat ([lesson](https://academy.claude.com/courses/claude-code-101/the-claude-md-file)).
 - **Where it could fit:** Stage 2, with the kit.
-- **Status:** open
+- **Status:** approved by the human as part of the kit 0.1 plan (2026-12-25); `/kit:setup` proposes it
 
 ### 2026-12-24: A one-time setup step in the kit that writes the project's own files
 - **Proposed by:** the human, in session (drafted by the orchestrator)
@@ -490,6 +490,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Relation to other proposals:** "A short starter rules file for new projects" could become setup's third file, and "Treat outside files and messages as untrusted in every project" supplies part of the security file. Neither is approved by this one.
 - **Where it could fit:** Stage 2, with kit 0.1, after its workshop.
 - **Status:** approved by the human in session (2026-12-24) for kit 0.1: "yes, approve it with /kit:setup", so a skill and not a self-deleting `SETUP.md`. The two points under "To decide" stay open for the Stage 2 workshop. Nothing is built. The criterion was added to Stage 2 of the roadmap the same day, with the human's approval.
+- **Update (2026-12-25):** built in kit 0.1. Decided with the plan: the security file is `docs/security-principles.md`, and the verify skill is written into the project. The kit writes the recipe itself; the built-in `/run-skill-generator` was not tried, because the build ran in a cloud session that can't start Claude Code.
 
 ### 2026-12-25: Exercise handover: tell the story first, ask for the verdict last
 - **Proposed by:** reporter, from the exercise 03 session (2026-12-25)
