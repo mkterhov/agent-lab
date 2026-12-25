@@ -44,7 +44,7 @@ Evidence:
 - [x] Exercise 02: a small feature across several files (planning). Brief, starting state and answer key.
   - Brief, `start` file and index row 7173857, key written unread with the human's approval 5c4b771, first real grade (no commit) in the 2026-12-22 Task log entries: start "not passed, 0 of 17", reference patch "passed, 17 of 17" (`reproduced-here`, the Evaluator's re-runs). Done by the human on 2026-12-24, graded "passed, 17 of 17" ([log](../../journal/2026-12-24-how-to-split-a-feature.md)).
 - [x] Exercise 03: a refactor with a trap (checking output). Brief, starting state and answer key.
-  - Brief, `start` file and index row bb6fc83, key written unread with the human's approval 584acb9, first real grade (no commit) in the 2026-12-23 Task log entries: start "not passed, 5 of 15", reference patch "passed, 15 of 15", the trap patch passes the 70 practice tests but "not passed, 12 of 15" (`reproduced-here`, the Evaluator's re-runs). Not yet done by the human.
+  - Brief, `start` file and index row bb6fc83, key written unread with the human's approval 584acb9, first real grade (no commit) in the 2026-12-23 Task log entries: start "not passed, 5 of 15", reference patch "passed, 15 of 15", the trap patch passes the 70 practice tests but "not passed, 12 of 15" (`reproduced-here`, the Evaluator's re-runs). Done by the human on 2026-12-25, graded "passed, 15 of 15" ([log](../../journal/2026-12-25-checking-the-agents-output.md)).
 - [ ] **Human task:** approve the answer keys under `evals/datasets/practice/` (protected). Review each key after doing its exercise, so reading it doesn't spoil it
 
 ## Front matter
