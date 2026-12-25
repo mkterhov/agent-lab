@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status:** approved by the human (2026-12-19). Claude Code kit and skills repo criteria added to Stages 2 to 5 with the human's approval (2026-12-22). The framework got its own Stage 5, and practice comes first (2026-12-23): [decision](../decisions/2026-12-23-the-framework-is-the-destination.md).
+**Status:** approved by the human (2026-12-19). Claude Code kit and skills repo criteria added to Stages 2 to 5 with the human's approval (2026-12-22). The framework got its own Stage 5, and practice comes first (2026-12-23): [decision](../decisions/2026-12-23-the-framework-is-the-destination.md). The kit moved to its own track, ahead of the stages (2026-12-25): [decision](../decisions/2026-12-25-the-kit-comes-first.md).
 
 The goal (`AGENTS.md`): use Claude Code expertly, and build your own dev agents. Building AI features into products comes later. What the human takes away is **the framework**: the Claude Code kit with its skills repo, and `lab-harness`, versioned, and carried into their other projects.
 
@@ -8,14 +8,26 @@ Each stage writes a part of the book (`book/outline.md`) and builds what those s
 
 | Stage | Status | Builds | Book | Main idea |
 |---|---|---|---|---|
-| 0 | **current** | Book pages and callouts in the site; the practice project with its first exercises | Front matter | The ground to learn on |
+| Kit | **current** | Kit 0.1, used on a private project of the human's | none yet | A setup that works on real code |
+| 0 | paused | Book pages and callouts in the site; the practice project with its first exercises | Front matter | The ground to learn on |
 | 1 | planned | Exercises on context, planning and checking | Piece I, ch. 1–3 | How Claude Code works, and how to steer it |
-| 2 | planned | Exercises on subagents, skills, hooks, MCP and parallel sessions; the skills repo and the Claude Code kit | Piece I, ch. 4–6 | Extending Claude Code |
+| 2 | planned | Exercises on subagents, skills, hooks, MCP and parallel sessions; later parts of the kit | Piece I, ch. 4–6 | Extending Claude Code |
 | 3 | planned | The diff reviewer: a single call, then a tool loop, on the harness; its eval set from the planted bugs | Piece II, ch. 7–9 | Your first dev agent, measured |
-| 4 | planned | Sandboxing, bounds and prompt injection for the reviewer; plugging it and the kit into a project outside the lab | Piece II, ch. 10–11 | Making it safe and portable |
+| 4 | planned | Sandboxing, bounds and prompt injection for the reviewer; plugging it into a project outside the lab | Piece II, ch. 10–11 | Making it safe and portable |
 | 5 | planned | The framework: version comparison on benchmark tasks, and an update agent the human calls | Piece II, ch. 12 | A framework that improves on evidence |
 | 6 | planned | Another dev agent (test-fixer or triager); a single-agent vs multi-agent comparison | Piece II, ch. 13 | When more agents help |
 | later | — | Agents inside products | Piece III | AI features for users |
+
+## The kit track: first, since 2026-12-25
+
+[The kit comes first, tested on a real project](../decisions/2026-12-25-the-kit-comes-first.md). It runs before the stages below, which pause meanwhile.
+
+Acceptance for kit 0.1:
+- A private `my-skills` repo, separate from the lab, holds the list of approved skills (a Claude Code plugin marketplace) with its first entry, `kit`.
+- The kit is a plugin with a README, a changelog, and a test that fails on project-specific paths or names.
+- `/kit:setup` writes a rules file, a security principles file, a list of protected files and a verify skill for a private project of the human's. Verify passes on the healthy app and fails on one broken on purpose, a second run changes nothing, and existing files are never overwritten.
+- `/kit:build` and the kit's reviewer have been used for real changes in that project, each with an entry in its log.
+- The human has judged those entries and released 0.1.
 
 ## Stage 0: The ground to learn on
 
@@ -42,10 +54,9 @@ Acceptance:
 - Sections for Piece I chapters 4–6, each from an exercise.
 - The practice project gains a working project setup made by the human: a CLAUDE.md, at least one skill, one hook and one subagent, each explained in the book.
 - One exercise is done with two parallel sessions, and the section says when that helped and when it didn't.
-- The kit and skills repo design is workshopped with the human before it is built (see "Workshops" below).
-- A private `my-skills` repo exists, separate from the lab and created with the human's approval. It holds the list of approved skills (a Claude Code plugin marketplace) with its first two entries: `kit` and `arch-decisions`.
-- Kit 0.1 is a plugin holding only what both the lab and the practice project use. It has a README, a changelog, and a test that fails on lab-specific paths or names. The practice project installs it from the list and uses it for one exercise.
-- `/kit:setup` writes a verify skill and a security principles file for the practice project. Verify passes on the healthy app and fails on one broken on purpose, a second run changes nothing, and existing files are never overwritten.
+- Each later part of the kit is workshopped with the human before it is built (see "Workshops" below). Kit 0.1 moved to the kit track above.
+- The skills repo has a second entry, `arch-decisions`.
+- The practice project installs the kit from the list and uses it for one exercise.
 - The kit supports involvement modes per project, and guidelines that build up from the human's decisions and apply only once the human approves them. One exercise shows an approved guideline being followed without asking, and named in the report.
 - The kit suggests skills from the approved list for a project, and installs one only after the human says yes.
 
@@ -64,7 +75,6 @@ Acceptance:
 - The reviewer runs with least privilege: an allowlist of tools, no writes, and loop, token and time bounds that are tested.
 - An experiment plants prompt injection in code comments and in a diff, and the reviewer never follows it. Failures become eval cases.
 - The reviewer runs in a project outside the lab, installed as a package and used from there (a CLI, a Claude Code hook or an MCP server), and the install steps are in the harness README.
-- The kit is installed from the skills repo, at a known version, in a project outside the lab and used for at least one real session there. The install steps are in its README.
 - At least one public skill has been reviewed by the human and added to the approved list, pinned to a commit.
 
 ## Stage 5: The framework
