@@ -258,7 +258,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** reporter, from the Evaluator's findings on `session/2026-12-21-practice-project-wiring`
 - **What:** (1) An automated test that runs `make` with crafted `NAME` and `ARGS` values (in a scratch copy, with Docker faked or the recipe printed with `make -n`) and fails if a marker file appears, if the origin filter is dropped, or if `mkdir` is missing. (2) `_check_destination` in `src/agent_lab/exercise.py` compares container paths, so a `LAB_PRACTICE_DIR` inside the checkout passes; make it compare the host paths.
 - **Why and evidence:** the Evaluator killed 5 of 5 `Makefile` mutants, but only by hand; `make check` would not have caught any of them. Not protected files.
-- **Status:** open
+- **Status:** done (2026-12-25): `tests/test_makefile.py` runs the real Makefile with a stand-in for Docker, and `make exercise` refuses a `LAB_PRACTICE_DIR` that leads into the checkout, links included. `make` is now in the image, so run `make build` once
 
 ### 2026-12-21: Show the session's steps in the app's pinned task list
 - **Proposed by:** the human, outside a session (drafted by the orchestrator)
@@ -343,7 +343,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** reporter, from both agents' findings on exercise 03 (2026-12-23)
 - **What:** Add a target (for example `make exercise-test NAME=...`) that runs `pytest` in `$LAB_PRACTICE_DIR/<name>` inside the container, with `NAME` handled the way `exercise` and `grade` handle it (environment variable, no shell text). Not a protected file.
 - **Why and evidence:** `make practice-test` runs only the `practice/` folder of the lab. To run the visible tests in an exercise folder, the Builder and the Evaluator of exercise 03 both ran pytest by hand in the container (`reproduced-here`, Task log 2026-12-23). The human doing an exercise will want the same, and the guidance "read what the tests prove" is easier to follow when running them is one command.
-- **Status:** open
+- **Status:** done (2026-12-25): `make exercise-test NAME=...`, with `ARGS` like `make test`. Not yet run through Docker: the build ran where Docker isn't available
 
 ### 2026-12-23: Pivot: the protected-file changes for the framework stage and practice first
 - **Proposed by:** the human, in session (drafted by the orchestrator)

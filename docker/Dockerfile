@@ -9,8 +9,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH=/opt/venv/bin:$PATH
 
 # git: `make exercise` reads an exercise's starting state from a commit.
+# make: tests/test_makefile.py runs the Makefile with a stand-in for Docker.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git \
+ && apt-get install -y --no-install-recommends git make \
  && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir uv \
