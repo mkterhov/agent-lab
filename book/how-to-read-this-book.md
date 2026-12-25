@@ -4,8 +4,8 @@ piece: 0
 chapter: 0
 order: 1
 question: "How do I read this book?"
-as_of: 2026-12-22
-revised: [2026-12-19, 2026-12-20, 2026-12-21, 2026-12-22]
+as_of: 2026-12-25
+revised: [2026-12-19, 2026-12-20, 2026-12-21, 2026-12-22, 2026-12-25]
 authors: [reporter]
 ---
 
@@ -141,7 +141,7 @@ An unknown kind such as `[!danger]` is not an error; it renders as a plain block
 It is registered at priority 5, after inline parsing (20) and before the step that strips unsafe links (0). That ordering is the safety argument: the page text is already escaped when the callout sees it, and links inside a callout are still stripped afterwards. The alternative, matching the marker in the raw text before parsing, would have been simpler to write but would have let a marker inside bold text or a code span be treated as a callout, and would have put the new code ahead of the escaping. *Revised 2026-12-22:* the builder now does touch the raw lines, but only to tidy a line that is nothing but a known marker (see "Why a list after the marker broke"); it never decides what is a callout, so that decision, the class and the label still come after escaping.
 
 > [!watch-out]
-> *Revised 2026-12-22:* two authoring limits are still open. Callouts must be separated by ordinary text, because two callouts with only a blank line between them are joined into one blockquote and the second one's marker shows up as plain text inside the first box. And code fences do not work inside a callout: the fence is printed as literal backticks and any `>` lines inside it are parsed as Markdown. To show code next to a callout, put the code block after the callout, at the top level. The other two limits this note used to list (a list right after the marker line, and trailing spaces after the marker) are fixed; see the next part.
+> *Revised 2026-12-25:* one authoring limit is still open. Code fences do not work inside a callout: the fence is printed as literal backticks and any `>` lines inside it are parsed as Markdown. To show code next to a callout, put the code block after the callout, at the top level. The other limits this note used to list are fixed: a list right after the marker line and trailing spaces after the marker (see the next part), and two callouts with only a blank line between them, which now get a box each.
 
 #### Why a list after the marker broke, and the fix
 
@@ -185,7 +185,7 @@ Here is the list case as a top-level code block. Both spellings now render the s
 > - second item
 ```
 
-A blank `>` line between the marker and the list is still fine and now optional. This page still follows the open limits: every callout above has a paragraph of text between it and the next one. Making the builder split joined callouts and handle fences inside a callout is a follow-up (see the session log and the backlog).
+A blank `>` line between the marker and the list is still fine and now optional. *Revised 2026-12-25:* the builder now also splits callouts that have only a blank line between them, so the paragraph of text between the callouts on this page is no longer needed.
 
 ### The homework, the check, and the evidence
 
@@ -252,4 +252,5 @@ All of this was built in session 2026-12-19 (branch `day/2026-12-19-3`), and `ma
   - Callout marker lines: commit 9e774e2, three tests (list, trailing spaces, fence). Before the fix two failed for the intended reason (the list became `<p>- a\n- b</p>`, the trailing spaces became `<p><br>`) and the fence test already passed, so it is a guard, not proof of the fix. After it, `-k callout` passed (15 tests); on the real page `how-to-read-this-book.html` had 6 `callout-label` elements before and after, and the Builder reported the page byte-identical. `make check` passed (200 tests). The Evaluator probed `~~~` fences, indented code, capitals, inline code and nested `> >` and got no false callout. Across the 49 Markdown files in the repo only `book/how-a-session-works.md` and `book/the-practice-project.md` render differently: a marker's text now gets its own `<p>`, with the same look and the same callout counts (`reproduced-here`). Mutants: no inserted blank line was caught and so was priority 30; no `rstrip` survives, harmlessly (the blank line already removes the `<br>`); dropping the known-kinds check survives, so the docstring's claim that unknown kinds are untouched has no test yet.
   - Still open, from the Evaluator, all in the backlog (not fixed): two callouts separated only by a blank line still merge (visible today in `book/how-a-session-works.md` and `book/the-practice-project.md`); a fence inside a blockquote callout that contains a marker line now renders worse than before (backticks as literal text, where before it became inline code by accident; no page triggers it); a known marker alone in the middle of a plain quote now splits that paragraph without making a callout.
   - Not observed: no one has viewed the new index entry or the callouts in a browser.
+- *Revised 2026-12-25.* Joined callouts are split, and a marker inside a quoted fence is left alone (the first and second "still open" points above). Five test cases failed before the change and pass after it; in the built site only `how-a-session-works.html` and `the-practice-project.html` changed (`reproduced-here`, [log](../posts/2026-12-25-trying-the-kit-on-the-practice-app.html)).
 - No one has viewed these rendered pages in a browser yet, so colors are not observed, and `make serve` was not run.

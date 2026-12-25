@@ -837,6 +837,34 @@ def test_callout_marker_inside_a_fenced_code_block_stays_literal() -> None:
     assert "&gt; [!note]\n&gt; - first item\n[!note]   \n&gt; [!watch-out]\n" in html
 
 
+def test_callouts_separated_by_a_blank_line_get_a_box_each() -> None:
+    first, second = "> [!note]\n> One.\n>\n> More.\n", "> [!question]\n> - Two.\n"
+    html = render_markdown(f"{first}\n{second}")
+    assert html == render_markdown(first) + "\n" + render_markdown(second)
+
+
+def test_callout_after_an_ordinary_blockquote_gets_its_own_box() -> None:
+    html = render_markdown("> Just a quote.\n\n> [!note]\n> Text.\n\nAfter.\n")
+    quote, callout = html.split("</blockquote>")[:2]
+    assert "Just a quote." in quote and "callout" not in quote
+    assert 'class="callout callout-note"' in callout
+    assert html.endswith("<p>After.</p>")
+
+
+@pytest.mark.parametrize("fence", ["```", "~~~~"])
+def test_callout_marker_inside_a_quoted_fence_is_left_alone(fence: str) -> None:
+    text = f"> [!note]\n> {fence}markdown\n> [!question]\n> text\n> {fence}\n"
+    html = render_markdown(text)
+    assert html.count('class="callout-label"') == 1
+    assert "[!question]\ntext" in html
+
+
+def test_callout_after_a_quoted_fence_is_still_found() -> None:
+    html = render_markdown("> ```\n> code\n> ```\n\n> [!note]   \n> - a\n")
+    assert 'class="callout callout-note"' in html
+    assert "<li>a</li>" in html
+
+
 def test_callout_ordinary_blockquote_is_unchanged() -> None:
     text = "> Just a quote.\n> Over two lines.\n"
     plain = markdown.markdown(text, output_format="html")

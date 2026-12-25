@@ -280,7 +280,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** builder (Task 2, 2026-12-22), confirmed by the evaluator
 - **What:** Change `pyproject.toml`'s `[tool.ruff] extend-exclude = ["practice"]` so it matches only the repo-root `practice/` folder (for example `"/practice"` or `"./practice"`; check which form ruff anchors), then confirm with `ruff check --show-files .` and `ruff format --check -v .` that `evals/datasets/practice/**` and `evals/graders/practice/**` are now linted, and fix whatever that turns up.
 - **Why and evidence:** ruff matches an unanchored exclude against any folder of that name, so `make check` silently skips `evals/datasets/practice/` (both exercise keys) and `evals/graders/practice/`. `ruff format --check -v .` logs `Ignored path via extend-exclude` for both folders; `ruff check --show-files .` lists no file under `evals/` (`reproduced-here`, session 2026-12-22, Builder and Evaluator runs). Earlier task criteria said "ruff covers `evals/`", which was wrong. The keys are clean when ruff is given them by name, so nothing is broken today. `pyproject.toml` isn't protected, but if the new lint scope makes a key fail, fixing it means editing protected files, so the change needs the human's approval.
-- **Status:** open
+- **Status:** done (2026-12-25): the exclude is `./practice` (`/practice` doesn't match the folder). The three answer keys are now linted and are clean, so no protected file changed
 
 ### 2026-12-22: Fix the practice app's weak rollback test, or keep it for exercise 03?
 - **Proposed by:** planner
@@ -337,7 +337,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Proposed by:** reporter, from the Evaluator's follow-ups on Task 2 (2026-12-22)
 - **What:** Two small changes to `src/agent_lab/site.py`, with a test each. (a) Two callouts separated only by a blank line merge into one blockquote and the second marker shows as text; make each marker line start its own box. (b) In `_CalloutMarkerLines`, skip lines between a quoted fence opener and its closer, so a fence inside a blockquote callout is not made worse by the new step. Optional: a test that an unknown kind alone on a line renders like plain Markdown, and a decision on a known marker alone mid-quote (it now splits that paragraph).
 - **Why and evidence:** (a) is visible today in `book/how-a-session-works.md` (lines 103, 106, 109) and `book/the-practice-project.md` (lines 214, 317); it is older than this session. (b) is a regression found by the Evaluator in commit 9e774e2: backticks now show as literal text where before they became inline code by accident; no page triggers it (`reproduced-here`, Evaluator run). The section "How do I read this book?" lists both as open limits. Not protected files.
-- **Status:** open
+- **Status:** done (2026-12-25): both parts, with tests. The optional points were left out
 
 ### 2026-12-23: A `make` target for the practice tests inside an exercise folder
 - **Proposed by:** reporter, from both agents' findings on exercise 03 (2026-12-23)
@@ -490,7 +490,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 - **Relation to other proposals:** "A short starter rules file for new projects" could become setup's third file, and "Treat outside files and messages as untrusted in every project" supplies part of the security file. Neither is approved by this one.
 - **Where it could fit:** Stage 2, with kit 0.1, after its workshop.
 - **Status:** approved by the human in session (2026-12-24) for kit 0.1: "yes, approve it with /kit:setup", so a skill and not a self-deleting `SETUP.md`. The two points under "To decide" stay open for the Stage 2 workshop. Nothing is built. The criterion was added to Stage 2 of the roadmap the same day, with the human's approval.
-- **Update (2026-12-25):** built in kit 0.1. Decided with the plan: the security file is `docs/security-principles.md`, and the verify skill is written into the project. The kit writes the recipe itself; the built-in `/run-skill-generator` was not tried, because the build ran in a cloud session that can't start Claude Code.
+- **Update (2026-12-25):** built in kit 0.1. Decided with the plan: the security file is `docs/security-principles.md`, and the verify skill is written into the project. The kit writes the recipe itself; the built-in `/run-skill-generator` was not tried, because the build ran in a cloud session that can't start Claude Code. The steps were then followed by hand on a copy of the practice app ([log](../journal/2026-12-25-trying-the-kit-on-the-practice-app.md)).
 
 ### 2026-12-25: Exercise handover: tell the story first, ask for the verdict last
 - **Proposed by:** reporter, from the exercise 03 session (2026-12-25)
