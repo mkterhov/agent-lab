@@ -42,10 +42,13 @@ The solution is not committed to the lab.
 
 The handover, not the exercise, was what blocked you. You had the steps and a pointer to the ticket, and no account of what the app is, what problem the ticket solves or what part you play. A plain explanation of those three unblocked you. The exercise 02 session had a related slip, a button offered before the step it confirms had happened, and it happened again today with the verdict. I propose one change to the session skill for both: "Exercise handover: tell the story first, ask for the verdict last", in `documentation/backlog.md`.
 
+## Decided after the section was shown
+
+- **The handover proposal is approved** ("1 ok") and applied to the session skill: the story comes first, and no verdict is asked for until you say you are done.
+- **Exercises stay light.** You wrote: "light is fine i domt want work feel. maybe we can make the exercises some points not purely development but trying to explore a complex software development concpets so I am engaged and it's not just do x i check if x is fine all the time". Recorded in `documentation/backlog.md`; the format is still open.
+
 ## Waiting for you
 
 - **The merge** of `session/2026-12-25-checking-the-agents-output`.
 - **The verdict:** it is recorded as accept. Say so if that is wrong.
-- **One proposal** in `documentation/backlog.md`: "Exercise handover: tell the story first, ask for the verdict last".
-- **How heavy should exercises be?** You wrote: "it was simple and its hard to judge, usually i do large claude sessions with planned out large features and constant stirring as a job, this is very light. don't get me wrong not what i want from the lab to recreate a stress of a job task so its real test". It is in the backlog as a point to clarify with you, not as a decision.
 - **Review exercise 03's answer key**, which you can do now that the run is done.

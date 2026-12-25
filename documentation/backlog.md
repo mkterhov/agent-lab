@@ -410,14 +410,18 @@ The Planner maintains this file. The human can add, reorder or veto anything her
 ### 2026-12-25: Exercise handover: tell the story first, ask for the verdict last
 - **Proposed by:** reporter, from the exercise 03 session (2026-12-25)
 - **What:** In `.claude/skills/session/SKILL.md`, the exercise step: (a) before giving commands, say in plain words what the app is, what problem the ticket solves, what part the human plays, what to type first and how they will judge the result; (b) offer no button or question that confirms a step or asks for a verdict until the human has said the step is done.
-- **Why and evidence:** On 2026-12-25 the human had steps and a pointer to the ticket and wrote "i have no clue what to do what the task is"; a plain explanation unblocked them. The same day an "Accept it" button was offered and pressed before the exercise started. On 2026-12-24 a "Folder is ready" button was pressed before the folder existed ([log](../journal/2026-12-24-how-to-split-a-feature.md)). Protected file, so not changed here.
-- **Status:** open
+- **Why and evidence:** On 2026-12-25 the human had steps and a pointer to the ticket and wrote "i have no clue what to do what the task is"; a plain explanation unblocked them. The same day an "Accept it" button was offered and pressed before the exercise started. On 2026-12-24 a "Folder is ready" button was pressed before the folder existed ([log](../journal/2026-12-24-how-to-split-a-feature.md)).
+- **Status:** approved by the human in session (2026-12-25: "1 ok"); applied to the exercise step of `.claude/skills/session/SKILL.md` the same day, on `session/2026-12-25-checking-the-agents-output`.
 
-### 2026-12-25: To clarify with the human: how heavy should exercises be?
+### 2026-12-25: Exercises stay light, and some explore a software concept
 - **Raised by:** the human, in their account of exercise 03; recorded by the reporter
 - **The human's words:** "it was simple and its hard to judge, usually i do large claude sessions with planned out large features and constant stirring as a job, this is very light. don't get me wrong not what i want from the lab to recreate a stress of a job task so its real test"
-- **For the Planner:** ask what they mean before acting on it. The last sentence can be read more than one way. This is input, not a decision or a request for a change.
-- **Status:** open
+- **Asked what they meant, they answered (2026-12-25):** "light is fine i domt want work feel. maybe we can make the exercises some points not purely development but trying to explore a complex software development concpets so I am engaged and it's not just do x i check if x is fine all the time"
+- **Decided:** exercises stay light; the lab should not feel like work.
+- **Wanted, not designed yet:** some exercises, or parts of them, explore a complex software concept with Claude Code, in place of "do X, then check X".
+- **Ideas, from the orchestrator, not yet discussed with the human:** start from questions they asked on their own during exercise 03. What happens when two people save the same expense at the same moment (concurrency)? What should happen when the same file is imported twice (idempotency)? How do you change a database people already use (migrations)? The human predicts, has Claude Code build a small experiment that shows it, and explains the result in their own words.
+- **Open for the Planner:** how such an exercise ends without a pass/fail grade, and which Claude Code skill each one still practises, since Stage 1's sections come from exercises.
+- **Status:** direction given by the human; the format is open, to be proposed to them before an exercise is built
 
 ## Task log
 
