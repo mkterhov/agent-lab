@@ -4,8 +4,8 @@ piece: 0
 chapter: 0
 order: 3
 question: "What is the practice project, and how do I start an exercise?"
-as_of: 2026-12-23
-revised: [2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23]
+as_of: 2026-12-25
+revised: [2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-25]
 authors: [reporter]
 ---
 
@@ -467,7 +467,7 @@ The brief goes on with a bullet list of what `add_expenses` must do (order, all 
 > **A failing grade prints the hidden tests' tracebacks and source lines.** Both agents noticed it, as with the earlier exercises (the open proposal "A failed `make grade` should not print the hidden tests' assertions"). For this exercise that matters more than for the others, because a traceback is a strong hint about what the trap was. The brief tells you to run `make grade` only once, when you are done.
 
 > [!question]
-> **How do I run the app's own tests inside an exercise folder?** There is no `make` target for it. `make practice-test` runs the lab's `practice/` folder only. Both agents ran `pytest` by hand in the container for the exercise folder. That is a proposal in `documentation/backlog.md` ("A `make` target for the practice tests inside an exercise folder"), not built. Until then, run `python -m pytest` yourself in the exercise folder, on the host if it has pytest, or in `make shell` (expected, not observed by the Reporter).
+> **How do I run the app's own tests inside an exercise folder?** With `make exercise-test NAME=03-batch-expenses`, from the lab's root (since 2026-12-25). Add `ARGS='-k balance'` to run only some of them. These are the tests you can see, so run them as often as you like; the hidden ones run only with `make grade`. `make practice-test` is something else: it runs the lab's own `practice/` folder.
 
 ### How it was tested, and what the tests could not see
 
