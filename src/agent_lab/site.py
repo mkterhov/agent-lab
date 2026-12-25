@@ -51,6 +51,8 @@ CALLOUT_LABELS = {
 _CALLOUT_MARKER = re.compile(r"\A\[!([a-z-]+)\][ \t]*\n?")
 # A source line that holds only a callout marker, inside a top-level blockquote.
 _CALLOUT_MARKER_LINE = re.compile(r"^>[ \t]?\[!([a-z-]+)\][ \t]*$")
+# A source line that opens or closes a code fence inside a top-level blockquote.
+_QUOTED_FENCE = re.compile(r"^>[ \t]?(`{3,}|~{3,})(.*)$")
 # In book/outline.md: `## ` is a piece (or front matter, appendices), `### ` a chapter,
 # `- ` an entry. An entry is a section's question, with " · planned" until it is written.
 _OUTLINE_HEADING = re.compile(r"^(##|###) (.+)$")
@@ -185,9 +187,15 @@ class _Callouts(Treeprocessor):
     It works on the element tree after inline parsing, so the callout's content has
     already been through the same escaping as any other text; it only adds a class and a
     label element. Unknown kinds are left as plain blockquotes.
+
+    Markdown joins blockquotes that have only a blank line between them, so a quote is
+    first split before every paragraph that starts with a known marker.
     """
 
     def run(self, root: Element) -> None:
+        for parent in list(root.iter()):
+            for quote in parent.findall("blockquote"):
+                self._split(parent, quote)
         # A list, because the loop changes the tree it walks.
         for quote in list(root.iter("blockquote")):
             first = quote[0] if len(quote) else None
@@ -205,6 +213,24 @@ class _Callouts(Treeprocessor):
             label.text = CALLOUT_LABELS[kind]
             quote.insert(0, label)
 
+    def _split(self, parent: Element, quote: Element) -> None:
+        position = list(parent).index(quote)
+        box = quote
+        for index, child in enumerate(list(quote)):
+            if index > 0 and self._starts_callout(child):
+                position += 1
+                box = Element("blockquote")
+                box.text = quote.text
+                box.tail = quote.tail
+                parent.insert(position, box)
+            if box is not quote:
+                quote.remove(child)
+                box.append(child)
+
+    def _starts_callout(self, element: Element) -> bool:
+        match = _CALLOUT_MARKER.match(element.text or "") if element.tag == "p" else None
+        return match is not None and match.group(1) in CALLOUT_LABELS
+
 
 class _CalloutMarkerLines(Preprocessor):
     """Give a lone `> [!kind]` line a paragraph of its own.
@@ -216,12 +242,25 @@ class _CalloutMarkerLines(Preprocessor):
     five known kinds are touched, so unknown kinds stay plain blockquotes as written.
 
     It runs after `fenced_code` has stashed top-level fences, so a marker shown inside a
-    code block is never seen here and stays literal.
+    code block is never seen here and stays literal. `fenced_code` doesn't know fences
+    inside a blockquote, so lines between a quoted opener and its closer are skipped here.
     """
 
     def run(self, lines: list[str]) -> list[str]:
         out: list[str] = []
+        fence = ""  # the open quoted fence, for example "```"
         for index, line in enumerate(lines):
+            if not line.startswith(">"):
+                fence = ""  # the quote ended, and the fence with it
+            elif quoted := _QUOTED_FENCE.match(line):
+                marks, rest = quoted.groups()
+                if not fence:
+                    fence = marks
+                elif marks.startswith(fence) and not rest.strip():
+                    fence = ""
+            if fence:
+                out.append(line)
+                continue
             match = _CALLOUT_MARKER_LINE.match(line)
             if match is None or match.group(1) not in CALLOUT_LABELS:
                 out.append(line)
