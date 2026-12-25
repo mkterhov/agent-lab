@@ -384,7 +384,7 @@ The Planner maintains this file. The human can add, reorder or veto anything her
   2. Stock math in ordinary code, with a test of a real case: 100 lights bought, A needs 60 and B needs 70, so B is 30 short and stock never goes below zero.
   3. A database backup before changes to its structure (see "Back up data before a risky change" below).
   - **Status of this update:** deferred (2026-12-25) until work on the shipment app starts
-- **Status:** changed (2026-12-25): the kit's first outside project is another private project of the human's ([decision](decisions/2026-12-25-the-kit-comes-first.md)). The shipment app can be the second.
+- **Status:** open
 
 ### 2026-12-24: Exercise folders shouldn't tell the agent it is in an exercise
 

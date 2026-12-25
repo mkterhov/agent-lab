@@ -8,7 +8,7 @@ Each stage writes a part of the book (`book/outline.md`) and builds what those s
 
 | Stage | Status | Builds | Book | Main idea |
 |---|---|---|---|---|
-| Kit | **current** | Kit 0.1, used on a private project of the human's | none yet | A setup that works on real code |
+| Kit | **current** | Kit 0.1, used on a project the human picks | none yet | A setup that works on real code |
 | 0 | paused | Book pages and callouts in the site; the practice project with its first exercises | Front matter | The ground to learn on |
 | 1 | planned | Exercises on context, planning and checking | Piece I, ch. 1–3 | How Claude Code works, and how to steer it |
 | 2 | planned | Exercises on subagents, skills, hooks, MCP and parallel sessions; later parts of the kit | Piece I, ch. 4–6 | Extending Claude Code |
@@ -20,12 +20,12 @@ Each stage writes a part of the book (`book/outline.md`) and builds what those s
 
 ## The kit track: first, since 2026-12-25
 
-[The kit comes first, tested on a real project](../decisions/2026-12-25-the-kit-comes-first.md). It runs before the stages below, which pause meanwhile.
+[The kit comes first](../decisions/2026-12-25-the-kit-comes-first.md). It runs before the stages below, which pause meanwhile.
 
 Acceptance for kit 0.1:
 - A private `my-skills` repo, separate from the lab, holds the list of approved skills (a Claude Code plugin marketplace) with its first entry, `kit`.
 - The kit is a plugin with a README, a changelog, and a test that fails on project-specific paths or names.
-- `/kit:setup` writes a rules file, a security principles file, a list of protected files and a verify skill for a private project of the human's. Verify passes on the healthy app and fails on one broken on purpose, a second run changes nothing, and existing files are never overwritten.
+- `/kit:setup` writes a rules file, a security principles file, a list of protected files and a verify skill for a project the human picks. Verify passes on the healthy app and fails on one broken on purpose, a second run changes nothing, and existing files are never overwritten.
 - `/kit:build` and the kit's reviewer have been used for real changes in that project, each with an entry in its log.
 - The human has judged those entries and released 0.1.
 
