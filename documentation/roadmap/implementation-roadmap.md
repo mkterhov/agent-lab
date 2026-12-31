@@ -26,7 +26,7 @@ Acceptance for kit 0.1:
 - A private `my-skills` repo, separate from the lab, holds the list of approved skills (a Claude Code plugin marketplace) with its first entry, `kit`.
 - The kit is a plugin with a README, a changelog, and a test that fails on project-specific paths or names.
 - `/kit:setup` writes a rules file, a security principles file, a list of protected files and a verify skill for a project the human picks. Verify passes on the healthy app and fails on one broken on purpose, a second run changes nothing, and existing files are never overwritten.
-- `/kit:build` and the kit's reviewer have been used for real changes in that project, each with an entry in its log.
+- `/work:build` (called `/kit:build` until 2026-12-31) and its reviewer have been used for real changes in that project, each with an entry in its log.
 - The human has judged those entries and released 0.1.
 
 ## Stage 0: The ground to learn on
