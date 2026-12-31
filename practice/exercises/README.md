@@ -36,7 +36,14 @@ your shell or on the `make` command line; a value in `.env` is not used, because
 the Makefile creates the folder before Docker starts (Docker would otherwise
 create a missing one as root) and passes its own value on to Compose. Docker
 mounts it at `/exercises` in the container; the target passes that as `--into`,
-and the lab's path on your machine as `--lab-dir`. When you are done:
+and the lab's path on your machine as `--lab-dir`. To run the tests in
+the exercise's folder, the ones it came with and any you add:
+
+```bash
+make exercise-test NAME=01-vague-bug
+```
+
+These are not the hidden tests, so run them as often as you like. When you are done:
 
 ```bash
 make grade NAME=01-vague-bug

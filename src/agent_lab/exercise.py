@@ -145,10 +145,19 @@ def _inside(path: Path, folder: Path) -> bool:
     return path == folder or path.is_relative_to(folder)
 
 
-def _check_destination(dest: Path, root: Path, lab_dir: str, replace: bool) -> None:
-    for lab in (root.resolve(), Path(lab_dir)):
-        if _inside(dest, lab) or _inside(lab, dest):
-            raise ExerciseError(f"{dest} is inside the lab checkout ({lab}); use a folder outside")
+def _check_destination(
+    dest: Path, host_dest: Path | None, root: Path, lab_dir: str, replace: bool
+) -> None:
+    # In Docker the lab is /app and the exercises are /exercises, so only the host
+    # paths show that one folder is inside the other.
+    for place in (dest, host_dest):
+        if place is None:
+            continue
+        for lab in (root.resolve(), Path(lab_dir)):
+            if _inside(place, lab) or _inside(lab, place):
+                raise ExerciseError(
+                    f"{place} is inside the lab checkout ({lab}); use a folder outside"
+                )
     if (dest.exists() or dest.is_symlink()) and not replace:
         raise ExerciseError(
             f"{dest} already exists and may hold your work; pass --replace to start over"
@@ -191,12 +200,14 @@ def create(
     template: Path,
     lab_dir: str,
     replace: bool = False,
+    host_into: str | None = None,
 ) -> Path:
     """Create `into/<name>/`, the exercise's own folder and git repo. Returns its path.
 
     `root` is the lab checkout as this process sees it; `lab_dir` is the same
     checkout's path on the host, which goes into the settings' deny rules (in
-    Docker the two differ).
+    Docker the two differ). `host_into` is the host path of `into`, when that
+    differs too.
     """
     if not NAME_PATTERN.fullmatch(name):
         listed = ", ".join(list_exercises(root)) or "none yet"
@@ -213,7 +224,12 @@ def create(
     commit = _start_commit(root, name)
     brief = (root / PRACTICE / EXERCISES / name / "README.md").read_bytes()
     dest = (into / name).resolve()
-    _check_destination(dest, root, lab_dir, replace)
+    host_dest = None
+    if host_into is not None:
+        if not posixpath.isabs(host_into):
+            raise ExerciseError(f"the exercise folder's host path must be absolute: {host_into!r}")
+        host_dest = Path(posixpath.normpath(host_into)) / name
+    _check_destination(dest, host_dest, root, lab_dir, replace)
     try:
         _git(root, "cat-file", "-e", f"{commit}^{{commit}}")
     except ExerciseError:
@@ -241,13 +257,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("name", nargs="?", default="", help="an exercise, like 01-vague-bug")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="the lab checkout")
     parser.add_argument("--into", type=Path, help="the folder that holds exercise folders")
+    parser.add_argument("--host-into", help="the path of --into on the host, if it differs")
     parser.add_argument("--lab-dir", default="", help="the lab checkout's path on the host")
     parser.add_argument("--template", type=Path, help=f"settings template (default {TEMPLATE})")
     parser.add_argument("--replace", action="store_true", help="throw away an existing folder")
     args = parser.parse_args(argv)
     template = args.template or args.root / TEMPLATE
     try:
-        dest = create(args.root, args.name, args.into, template, args.lab_dir, args.replace)
+        dest = create(
+            args.root,
+            args.name,
+            args.into,
+            template,
+            args.lab_dir,
+            args.replace,
+            args.host_into,
+        )
     except ExerciseError as error:
         print(f"exercise: {error}")
         return 1

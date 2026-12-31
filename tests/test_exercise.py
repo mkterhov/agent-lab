@@ -371,6 +371,29 @@ def test_exercise_refuses_a_destination_inside_the_lab(
     assert snapshot(tmp_path) == before
 
 
+@pytest.mark.parametrize(
+    "host_into", [HOST_LAB, f"{HOST_LAB}/exercises", f"{HOST_LAB}/../{Path(HOST_LAB).name}/x"]
+)
+def test_exercise_refuses_a_host_folder_inside_the_lab(
+    repo: Path, into: Path, tmp_path: Path, host_into: str
+) -> None:
+    # The container's own paths look fine here; only the host's show the problem.
+    before = snapshot(tmp_path)
+    with pytest.raises(ExerciseError, match="inside the lab checkout"):
+        create(repo, NAME, into, template(repo), HOST_LAB, host_into=host_into)
+    assert snapshot(tmp_path) == before
+
+
+def test_exercise_host_folder_must_be_absolute(repo: Path, into: Path) -> None:
+    with pytest.raises(ExerciseError, match="must be absolute"):
+        create(repo, NAME, into, template(repo), HOST_LAB, host_into="exercises")
+
+
+def test_exercise_host_folder_next_to_the_lab_is_fine(repo: Path, into: Path) -> None:
+    dest = create(repo, NAME, into, template(repo), HOST_LAB, host_into=f"{HOST_LAB}-practice")
+    assert dest == into / NAME
+
+
 def test_exercise_unknown_name_fails_and_lists_the_exercises(
     repo: Path, into: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -475,6 +498,17 @@ def test_exercise_cli_creates_and_reports(
     assert code == 0
     assert f"created {into / NAME}" in capsys.readouterr().out
     assert (into / NAME / "EXERCISE.md").is_file()
+
+
+def test_exercise_cli_refuses_a_host_folder_inside_the_lab(
+    repo: Path, into: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    where = ["--root", str(repo), "--into", str(into), "--host-into", f"{HOST_LAB}/exercises"]
+    code = main([*where, "--lab-dir", HOST_LAB, NAME])
+
+    assert code == 1
+    assert "inside the lab checkout" in capsys.readouterr().out
+    assert not (into / NAME).exists()
 
 
 def test_exercise_list_is_empty_without_an_exercises_folder(tmp_path: Path) -> None:
