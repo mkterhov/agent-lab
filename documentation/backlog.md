@@ -2,6 +2,8 @@
 
 The Planner maintains this file. The human can add, reorder or veto anything here.
 
+**The kit's open items moved** (2026-12-31, asked by the human) to the [issues of the `my-skills` repo](https://github.com/mkterhov/my-skills/issues), which is private. Add new kit items there, not here. The kit proposals below stay as the record of what was decided and why; their open parts are tracked in the issues. Items about the lab stay in this file.
+
 ## Proposals awaiting the human
 
 <!-- Changes to protected files, roadmap changes, new sources, new dependencies. Format:
